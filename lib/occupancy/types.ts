@@ -1,9 +1,14 @@
+export const itemLabels = ["backpack", "laptop", "handbag", "suitcase", "umbrella", "bottle"] as const;
+export type ItemLabel = typeof itemLabels[number];
+
 export type OccupancySourceKind = "board" | "sim";
 
 /** The ONE thing an occupancy source produces. Sim now, PSOC Edge board later. */
 export type OccupancyEvent = {
   roomId: string;
   occupied: boolean;
+  belongingsVisible?: boolean;
+  items?: ItemLabel[];
   peopleCount?: number;
   noiseDb?: number;
   confidence?: number;
@@ -19,11 +24,15 @@ export interface OccupancySource {
 export type RoomSignal = {
   roomId: string;
   occupied: boolean;
+  belongingsVisible?: boolean;
+  items?: ItemLabel[];
   peopleCount?: number;
   noiseDb?: number;
   confidence?: number;
   source: OccupancySourceKind;
   ts: Date;
+  itemsBeforeEntry?: ItemLabel[];
+  departure?: Date;
   /** When the room last flipped to empty; undefined while occupied. */
   emptySince?: Date;
   /** When the room last flipped to occupied; undefined while empty. */

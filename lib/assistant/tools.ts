@@ -158,6 +158,9 @@ function describeStatus(s: LiveRoomStatus, ctx: ToolContext, includeNames: boole
     roomId: s.roomId,
     state: s.state,
     sensorOnline: s.sensorOnline,
+    observedItems: s.items,
+    itemsVisibleBeforeEntry: s.itemsBeforeEntry,
+    observationSource: s.observationSource,
     occupied: s.sensorOnline ? s.occupied : "unknown",
     noise: s.noiseLevel ? `${s.noiseLevel} (${Math.round(s.noiseDb ?? 0)} dB)` : undefined,
     booking: s.activeBooking

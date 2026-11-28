@@ -1,8 +1,11 @@
+import { itemLabels } from "./types";
 import { z } from "zod";
 
 export const occupancyEventSchema = z.object({
   roomId: z.string().min(1).max(32),
   occupied: z.boolean(),
+  items: z.array(z.enum(itemLabels)).max(itemLabels.length).optional(),
+  belongingsVisible: z.boolean().optional(),
   peopleCount: z.number().int().min(0).max(500).optional(),
   noiseDb: z.number().min(0).max(140).optional(),
   confidence: z.number().min(0).max(1).optional(),

@@ -102,6 +102,13 @@ export function RoomDetail({
           </div>
           <div className="flex flex-col items-end gap-1.5">
             <StatusBadge state={state} long />
+            {status?.belongingsVisible !== undefined && (
+              <span className="text-xs text-ink-secondary">
+                {status.belongingsVisible
+                  ? (status.occupied ? "Person and belongings visible" : "Belongings visible · no person detected")
+                  : (status.occupied ? "Person visible" : "No person or supported item detected")}
+              </span>
+            )}
             {status ? <NoiseBadge level={status.noiseLevel} db={status.noiseDb} sensorOnline={status.sensorOnline} /> : null}
           </div>
         </div>

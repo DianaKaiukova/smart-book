@@ -1,3 +1,4 @@
+import type { ItemLabel, OccupancySourceKind } from "@/lib/occupancy/types";
 import type { NoiseLevel, RoomState } from "@/lib/reconciliation/engine";
 
 // Serializable shapes shared by the server, /api/state and client components.
@@ -22,6 +23,10 @@ export type LiveRoomStatus = {
   sensorOnline: boolean;
   noiseDb?: number;
   noiseLevel?: NoiseLevel;
+  items?: ItemLabel[];
+  itemsBeforeEntry?: ItemLabel[];
+  observationSource?: OccupancySourceKind;
+  belongingsVisible?: boolean;
   peopleCount?: number;
   ghostAt?: string;
   activeBooking?: LiveBooking;

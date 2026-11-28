@@ -110,13 +110,15 @@ def iso_now() -> str:
 
 
 def post_event(url: str, key: str, room_id: str, occupied: bool,
-               people: int | None, conf: float | None) -> None:
+               people: int | None, conf: float | None, belongings: bool | None = None) -> None:
     event = {
         "roomId": room_id,
         "occupied": occupied,
         "source": "board",
         "ts": iso_now(),
     }
+    if belongings is not None:
+        event["belongingsVisible"] = belongings
     if people is not None:
         event["peopleCount"] = people
     if conf is not None:
@@ -219,6 +221,32 @@ def run(lines, url: str, key: str, room_id: str) -> None:
             post_event(url, key, room_id, posted_state, last_people, last_conf)
 
 
+def run_camera(lines, url, key, room_id):
+    """Publish after consecutive fresh frames. Silence lets the server signal expire."""
+    pending = None
+    posted = None
+    count = 0
+    last_frame = None
+    last_post = None
+    for line in lines:
+        match = re.fullmatch(r"SMARTBOOK_CAMERA ([0-9]{1,3}) (yes|no|unknown)", (line or "").strip())
+        if not match:
+            continue
+        people = int(match[1])
+        if people > 500:
+            continue
+        items = {"yes": True, "no": False, "unknown": None}[match[2]]
+        state = (people > 0, items)
+        now = time.monotonic()
+        if last_frame is None or now - last_frame > HEARTBEAT_SECONDS:
+            pending = posted = None
+        count = count + 1 if state == pending else 1
+        pending, last_frame = state, now
+        if count >= CONFIRM_READINGS and (state != posted or now - last_post >= HEARTBEAT_SECONDS):
+            post_event(url, key, room_id, people > 0, people, None, items)
+            posted, last_post = state, now
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description="SmartBook board bridge (PSOC Edge -> /api/occupancy)")
     ap.add_argument("--url", default=DEFAULT_URL, help="SmartBook base URL")
@@ -227,11 +255,13 @@ def main() -> None:
     ap.add_argument("--port", default=DEFAULT_PORT, help="Serial port (Live Lab: COM4)")
     ap.add_argument("--baud", type=int, default=DEFAULT_BAUD, help="Baud rate (default 115200)")
     ap.add_argument("--logfile", help="Tail this Tera Term log instead of opening the serial port")
+    ap.add_argument("--camera", action="store_true", help="Read structured E84 camera observations")
     args = ap.parse_args()
 
     source = tail_logfile(args.logfile) if args.logfile else read_serial(args.port, args.baud)
     try:
-        run(source, args.url, args.key, args.room)
+        runner = run_camera if args.camera else run
+        runner(source, args.url, args.key, args.room)
     except KeyboardInterrupt:
         print("\nStopped.")
 

@@ -8,6 +8,7 @@ import { db } from "@/lib/db";
 export const DEMO_HOLDER_EMAIL = "holder@smartbook.dev";
 
 const DEMO_BOOKINGS = [
+  { roomId: "N.0.56", startOffsetMin: 0, durationMin: 1 },
   { roomId: "N.0.27", startOffsetMin: -20, durationMin: 90 },
   { roomId: "N.0.15", startOffsetMin: -1, durationMin: 60 },
   { roomId: "N.0.18", startOffsetMin: 0, durationMin: 60 },
@@ -47,7 +48,10 @@ export async function ensureDemoBookings(now = new Date()): Promise<number> {
 export async function resetDemoBookings(now = new Date()): Promise<number> {
   await db.booking.deleteMany({
     where: {
-      roomId: { in: DEMO_BOOKINGS.map((b) => b.roomId) },
+      OR: [
+        { roomId: { in: DEMO_BOOKINGS.filter((b) => b.roomId !== "N.0.56").map((b) => b.roomId) } },
+        { roomId: "N.0.56", user: { email: DEMO_HOLDER_EMAIL }, kind: "SCHEDULED" },
+      ],
       status: { in: ["RESERVED", "CHECKED_IN", "GHOST_RELEASED"] },
       start: { lte: new Date(now.getTime() + 2 * 60 * 60_000) },
       end: { gt: now },

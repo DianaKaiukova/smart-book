@@ -52,7 +52,7 @@ const ROOMS = [
 ];
 
 // Seed passwords come from the environment so they are not committed in plain
-// text. Set SEED_*_PASSWORD in your local .env (see .env.example); the fallback
+// text. Set SEED_*_PASSWORD in your local .env (see .env); the fallback
 // is a non-secret placeholder, not a real default to rely on.
 const SEED_FALLBACK_PASSWORD = "changeme";
 const USERS = [

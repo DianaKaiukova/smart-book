@@ -10,7 +10,7 @@ Next.js 16 (App Router, Cache Components) · TypeScript · Tailwind v4 · Prisma
 
 ```bash
 npm install                 # also runs `prisma generate`
-cp .env.example .env        # then fill in values (see below)
+cp .env .env        # then fill in values (see below)
 npx prisma migrate dev      # creates dev.db
 npm run db:seed             # rooms, demo users, demo bookings
 npm run dev                 # http://localhost:3000

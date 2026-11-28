@@ -146,32 +146,32 @@ export function toolDefinitions(role: SessionUser["role"]): ChatCompletionFuncti
 
 // ---- implementations ----
 
-function describeStatus(s: LiveRoomStatus, ctx: ToolContext, includeNames: boolean) {
-  const holder = s.activeBooking
-    ? s.activeBooking.userId === ctx.user.id
+function describeStatus(status: LiveRoomStatus, ctx: ToolContext, includeNames: boolean) {
+  const holder = status.activeBooking
+    ? status.activeBooking.userId === ctx.user.id
       ? "you"
       : includeNames
-        ? s.activeBooking.holderName
-        : s.activeBooking.holderName.split(" ")[0]
+        ? status.activeBooking.holderName
+        : status.activeBooking.holderName.split(" ")[0]
     : undefined;
   return {
-    roomId: s.roomId,
-    state: s.state,
-    sensorOnline: s.sensorOnline,
-    observedItems: s.items,
-    itemsVisibleBeforeEntry: s.itemsBeforeEntry,
-    observationSource: s.observationSource,
-    occupied: s.sensorOnline ? s.occupied : "unknown",
-    noise: s.noiseLevel ? `${s.noiseLevel} (${Math.round(s.noiseDb ?? 0)} dB)` : undefined,
-    booking: s.activeBooking
+    roomId: status.roomId,
+    state: status.state,
+    sensorOnline: status.sensorOnline,
+    observedItems: status.items,
+    itemsVisibleBeforeEntry: status.itemsBeforeEntry,
+    observationSource: status.observationSource,
+    occupied: status.sensorOnline ? status.occupied : "unknown",
+    noise: status.noiseLevel ? `${status.noiseLevel} (${Math.round(status.noiseDb ?? 0)} dB)` : undefined,
+    booking: status.activeBooking
       ? {
           holder,
-          from: hhmm(new Date(s.activeBooking.start), ctx.timeZone),
-          until: hhmm(new Date(s.activeBooking.end), ctx.timeZone),
-          checkedIn: s.activeBooking.status === "CHECKED_IN",
+          from: hhmm(new Date(status.activeBooking.start), ctx.timeZone),
+          until: hhmm(new Date(status.activeBooking.end), ctx.timeZone),
+          checkedIn: status.activeBooking.status === "CHECKED_IN",
         }
       : undefined,
-    nextBookingAt: s.nextBooking ? hhmm(new Date(s.nextBooking.start), ctx.timeZone) : undefined,
+    nextBookingAt: status.nextBooking ? hhmm(new Date(status.nextBooking.start), ctx.timeZone) : undefined,
   };
 }
 

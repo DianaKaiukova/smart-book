@@ -19,7 +19,7 @@ export function NewCourseForm() {
 
   const today = localIso(new Date());
   const [termStart, setTermStart] = useState(today);
-  const [termEnd, setTermEnd] = useState(localIso(new Date(Date.now() + 112 * 86400000)));
+  const [termEnd, setTermEnd] = useState(() => localIso(new Date(Date.now() + 112 * 86400000)));
 
   function submit(formData: FormData) {
     const input = {

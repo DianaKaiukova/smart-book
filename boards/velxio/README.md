@@ -13,7 +13,7 @@ Audio and images stay inside the simulator. Each SMARTBOOK_VELXIO serial line
 contains one observation for N.0.56.
 
 Start the camera branch of SmartBook with OCCUPANCY_SOURCE=board and a private
-ingest key. Run python3 board/velxio/forward.py with that key in its environment.
+ingest key. Run python3 boards/velxio/forward.py with that key in its environment.
 Paste a fresh complete simulator line and press Enter to verify HTTP 202. If
 your runner exposes serial stdout, pipe its live output into the same command.
 An automatic serial stream from the hosted browser editor is unverified.

@@ -12,10 +12,6 @@ export const metadata: Metadata = { title: "Calendar" };
 export default function CalendarPage() {
   return (
     <div className="flex flex-col gap-5">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-ink">My calendar</h1>
-        <p className="text-sm text-ink-muted">Your classes, meetings and bookings — rooms are held for each session.</p>
-      </div>
       <Suspense fallback={<div className="h-96 animate-pulse rounded-2xl bg-subtle" />}>
         <CalendarContent />
       </Suspense>
@@ -35,7 +31,13 @@ async function CalendarContent() {
 
   return (
     <div className="flex flex-col gap-5">
-      <NewMeetingForm rooms={meetingRooms} />
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-ink">My calendar</h1>
+          <p className="text-sm text-ink-muted">Your classes, meetings and bookings — rooms are held for each session.</p>
+        </div>
+        <NewMeetingForm rooms={meetingRooms} />
+      </div>
       <CalendarView events={events} />
     </div>
   );

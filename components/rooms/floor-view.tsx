@@ -163,9 +163,11 @@ function RoomCard({
         {STATE_META[state].short}
       </span>
 
-      <div className="mt-auto pt-3">
+      {/* Fixed gap below the uniform header + pill, so the divider lands at the
+          same height on every card regardless of how many detail lines follow. */}
+      <div className="mt-3">
         <div className="flex flex-col gap-1 border-t border-line pt-2.5 text-[13px] leading-5 text-ink-secondary tabular-nums">
-          {/* Always one line so the divider sits at the same height on every card. */}
+          {/* First line is always a single line (truncated) to keep heights even. */}
           <span className="truncate">
             {booking
               ? `${booking.isMine ? "Your booking" : "Booked"} until ${formatTime(booking.end)}`

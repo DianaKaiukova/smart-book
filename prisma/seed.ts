@@ -51,14 +51,23 @@ const ROOMS = [
   { id: "N.2.57a", name: "Meeting Room", floor: "Level 2", capacity: 8, amenities: MEETING },
 ];
 
-// Seed passwords come from the environment so they are not committed in plain
-// text. Set SEED_*_PASSWORD in your local .env (see .env); the fallback
-// is a non-secret placeholder, not a real default to rely on.
-const SEED_FALLBACK_PASSWORD = "changeme";
+// Room pool category (teachers book anything; students only STUDY / MEETING).
+function categoryFor(name: string): "LECTURE" | "SEMINAR" | "LAB" | "STUDY" | "MEETING" {
+  if (/lab/i.test(name)) return "LAB";
+  if (/seminar/i.test(name)) return "SEMINAR";
+  if (/self access|study/i.test(name)) return "STUDY";
+  if (/meeting|project/i.test(name)) return "MEETING";
+  return "SEMINAR";
+}
+
+// Demo accounts: one per role. These passwords are public demo credentials
+// (the whole point is that anyone can sign in to try the live demo), so they
+// live here in plain text like the accounts documented in the README. A
+// matching SEED_*_PASSWORD in .env overrides each one for a private deploy.
 const USERS = [
-  { email: "admin@smartbook.dev", name: "Fiona Facilities", role: "ADMIN" as const, password: process.env.SEED_ADMIN_PASSWORD || SEED_FALLBACK_PASSWORD },
-  { email: "member@smartbook.dev", name: "Mia Member", role: "MEMBER" as const, password: process.env.SEED_MEMBER_PASSWORD || SEED_FALLBACK_PASSWORD },
-  { email: "holder@smartbook.dev", name: "Harry Holder", role: "MEMBER" as const, password: process.env.SEED_HOLDER_PASSWORD || SEED_FALLBACK_PASSWORD },
+  { email: "admin@smartbook.dev", name: "Fiona Facilities", role: "ADMIN" as const, password: process.env.SEED_ADMIN_PASSWORD || "AdMiN0987!" },
+  { email: "teacher@smartbook.dev", name: "Dr. Tom Teacher", role: "TEACHER" as const, password: process.env.SEED_TEACHER_PASSWORD || "teacher1234!" },
+  { email: "student@smartbook.dev", name: "Mia Student", role: "STUDENT" as const, password: process.env.SEED_STUDENT_PASSWORD || "student1234!" },
 ];
 
 function at(dayOffset: number, hour: number, minute = 0): Date {
@@ -72,7 +81,7 @@ async function main() {
   // Drop rooms that are no longer part of the building (their bookings cascade).
   await db.room.deleteMany({ where: { id: { notIn: ROOMS.map((r) => r.id) } } });
   for (const room of ROOMS) {
-    const data = { ...room, amenities: JSON.stringify(room.amenities) };
+    const data = { ...room, amenities: JSON.stringify(room.amenities), category: categoryFor(room.name) };
     await db.room.upsert({ where: { id: room.id }, update: data, create: data });
   }
 
@@ -81,7 +90,8 @@ async function main() {
     const passwordHash = await bcrypt.hash(password, 10);
     const saved = await db.user.upsert({
       where: { email: user.email },
-      update: { name: user.name, role: user.role },
+      // Reset the password on every seed so the demo credentials are deterministic.
+      update: { name: user.name, role: user.role, passwordHash },
       create: { ...user, passwordHash },
     });
     userIds[user.email] = saved.id;
@@ -90,15 +100,14 @@ async function main() {
   // Future demo bookings so calendars are not empty. Current-time demo bookings
   // (ghost / auto check-in) are created by the simulator when it starts.
   await db.booking.deleteMany({ where: { kind: "SCHEDULED", start: { gt: new Date() } } });
-  const member = userIds["member@smartbook.dev"];
-  const holder = userIds["holder@smartbook.dev"];
+  const student = userIds["student@smartbook.dev"];
   const future = [
-    { roomId: "N.0.42", userId: holder, start: at(1, 9), end: at(1, 11) },
-    { roomId: "N.0.42", userId: member, start: at(1, 14), end: at(1, 15, 30) },
-    { roomId: "N.0.56", userId: holder, start: at(1, 10), end: at(1, 12) },
-    { roomId: "N.1.43", userId: holder, start: at(2, 13), end: at(2, 16) },
-    { roomId: "N.0.14a", userId: member, start: at(3, 10), end: at(3, 11) },
-    { roomId: "N.2.35", userId: holder, start: at(1, 16), end: at(1, 18) },
+    { roomId: "N.0.42", userId: student, start: at(1, 9), end: at(1, 11) },
+    { roomId: "N.0.42", userId: student, start: at(1, 14), end: at(1, 15, 30) },
+    { roomId: "N.0.56", userId: student, start: at(1, 10), end: at(1, 12) },
+    { roomId: "N.1.43", userId: student, start: at(2, 13), end: at(2, 16) },
+    { roomId: "N.0.14a", userId: student, start: at(3, 10), end: at(3, 11) },
+    { roomId: "N.2.35", userId: student, start: at(1, 16), end: at(1, 18) },
   ];
   for (const booking of future) {
     await db.booking.create({ data: { ...booking, kind: "SCHEDULED" } });

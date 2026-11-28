@@ -1,18 +1,28 @@
 # SmartBook
 
-Campus room booking for the AAU Klagenfurt Nordtrakt (building N), with live (simulated) occupancy, ghost-booking detection, an AI booking assistant, SmartBookBot (OpenAI) and door kiosks.
+Campus room booking for the AAU Klagenfurt Nordtrakt (building N), with **live
+occupancy** so booked-but-empty rooms get freed up, a **teacher/student timetable**
+(recurring classes + enrolment), an **AI study planner**, and an **AI booking
+assistant**.
+
+**🔗 Live demo:** https://smart-book-bxu8.vercel.app
+Demo logins are in [Demo accounts](#demo-accounts).
 
 ## Stack
 
-Next.js 16 (App Router, Cache Components) · TypeScript · Tailwind v4 · Prisma 7 + SQLite · Auth.js v5 (credentials) · Zod 4 · OpenAI SDK · Vitest
+Next.js 16 (App Router, Cache Components) · TypeScript · Tailwind v4 · Prisma 7 +
+**PostgreSQL** (Neon) · Auth.js v5 (credentials) · Zod 4 · OpenAI SDK · Vitest
 
 ## Getting started
 
+Uses Postgres everywhere (local and prod). A free [Neon](https://neon.tech)
+project is the easiest local database — put its connection string in `DATABASE_URL`.
+
 ```bash
 npm install                 # also runs `prisma generate`
-cp .env .env        # then fill in values (see below)
-npx prisma migrate dev      # creates dev.db
-npm run db:seed             # rooms, demo users, demo bookings
+cp .env.example .env        # then fill in DATABASE_URL + AUTH_SECRET (see below)
+npx prisma db push          # create the schema in your database
+npm run db:seed             # rooms, demo users (incl. a teacher), demo bookings
 npm run dev                 # http://localhost:3000
 ```
 
@@ -20,47 +30,59 @@ npm run dev                 # http://localhost:3000
 
 | Variable | Purpose |
 | --- | --- |
-| `DATABASE_URL` | SQLite file, default `file:./dev.db` |
+| `DATABASE_URL` | Postgres connection string (Neon **pooled** URL for serverless) |
 | `AUTH_SECRET` | Auth.js secret (`npx auth secret`) |
-| `OPENAI_API_KEY` | Enables SmartBookBot |
+| `OPENAI_API_KEY` | Enables SmartBookBot (optional) |
 | `OPENAI_MODEL` | Default `gpt-5-mini` |
 | `OCCUPANCY_SOURCE` | `sim` (default) or `board` |
 | `OCCUPANCY_INGEST_KEY` | Shared key for `POST /api/occupancy` |
-| `GHOST_AFTER_MINUTES` | Minutes of empty booked room before "ghost" (default 2) |
+| `GHOST_AFTER_MINUTES` | Minutes a booked room may sit empty before it's flagged (default 2) |
+| `CAMPUS_TZ` | Timezone for recurring class schedules (default `Europe/Vienna`) |
+| `SEED_*_PASSWORD` | Passwords for the seeded accounts (see `.env.example`) |
+
+## Roles & features
+
+- **Students** book rooms (now or a future slot), run recurring study meetings, and
+  get an **AI study planner** that fills the gaps around their classes.
+- **Teachers** create courses, schedule a weekly class for the whole semester
+  (rooms auto-booked), and manage the enrolment roster by email.
+- **Admins** (facilities) get a dashboard to reclaim ghost bookings and manage rooms.
+- **Live occupancy** (simulator or a real board) drives **ghost-booking detection**,
+  **auto check-in**, and **squatter** flags.
 
 ## Demo accounts
 
-`npm run db:seed` creates an admin and a couple of member accounts. Their
-credentials are defined in `prisma/seed.ts` — change them before any shared or
-public deployment. You can also create your own account from the sign-up page.
-
-## Demo script (simulator)
-
-- **N.0.27** – booked and in use.
-- **N.0.15** – booked but empty → becomes a **ghost booking** after ~2 min; any member can "Book now" to take it over, admins can reclaim it.
-- **N.0.18** – booking auto checks in after ~25 s.
-- **N.0.44** – unbooked room becomes occupied (squatter) after ~10 s.
-
-Admins can toggle simulated occupancy per room and restart the demo from `/admin`.
+`npm run db:seed` creates one account per role (admin, teacher, student). Their
+passwords are defined in [`prisma/seed.ts`](prisma/seed.ts) and can be overridden
+with the matching `SEED_*_PASSWORD` before a private deploy. You can also create
+your own account from the sign-up page (defaults to student).
 
 ## Pages
 
 - `/` floor view · `/rooms/[id]` room detail + booking · `/bookings` my bookings
-- `/assistant` SmartBookBot AI assistant (also docked on every page; write actions require confirmation)
+- `/calendar` your classes, meetings and bookings · `/planner` AI study planner (students)
+- `/teach`, `/teach/[courseId]` courses, scheduling and rosters (teachers)
 - `/admin`, `/admin/rooms` admin dashboard and room editor
 - `/door/[id]` public door kiosk display
+- **SmartBookBot** is docked on every page (write actions require confirmation)
 
-## Occupancy board integration
+## Live occupancy board integration
 
-Set `OCCUPANCY_SOURCE=board` and have the board POST events (single object or array) to `/api/occupancy` with header `x-occupancy-key: <OCCUPANCY_INGEST_KEY>`:
+Set `OCCUPANCY_SOURCE=board` and have a board POST events (single object or array)
+to `/api/occupancy` with header `x-occupancy-key: <OCCUPANCY_INGEST_KEY>`:
 
 ```json
-{ "roomId": "N.0.56", "source": "board", "ts": "2026-01-01T10:00:00Z",
+{ "roomId": "N.0.15", "source": "board", "ts": "2026-01-01T10:00:00Z",
   "occupied": true, "peopleCount": 2, "noiseDb": 55 }
 ```
 
-Returns `202 { "accepted": n, "unknownRooms": [] }`. Rooms with no signal for 60 s are treated as offline and never flagged as ghosts.
+Returns `202 { "accepted": n, "unknownRooms": [] }`. Rooms with no signal for 60 s
+are treated as offline and never flagged as ghosts.
+
+Two board integrations live under [`boards/`](boards/):
+- [`boards/infineon/`](boards/infineon/README.md) — **PSOC Edge E84** (Infineon) relay/bridge + camera-observation integration.
+- [`boards/velxio/`](boards/velxio/README.md) — **Velxio XIAO ESP32-S3** camera + mic integration.
 
 ## Scripts
 
-`npm run dev` · `build` · `lint` · `typecheck` · `test` · `db:migrate` · `db:seed` · `db:reset`
+`npm run dev` · `build` · `lint` · `typecheck` · `test` · `db:push` · `db:seed` · `db:reset` *(reset = push + seed)*

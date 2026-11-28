@@ -21,6 +21,7 @@ export type LiveRoomStatus = {
   occupied: boolean;
   /** False when there is no recent sensor data for the room. */
   sensorOnline: boolean;
+  noiseDbfs?: number;
   noiseDb?: number;
   noiseLevel?: NoiseLevel;
   items?: ItemLabel[];

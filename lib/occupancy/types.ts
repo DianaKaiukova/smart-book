@@ -10,6 +10,7 @@ export type OccupancyEvent = {
   belongingsVisible?: boolean;
   items?: ItemLabel[];
   peopleCount?: number;
+  noiseDbfs?: number;
   noiseDb?: number;
   confidence?: number;
   source: OccupancySourceKind;
@@ -27,6 +28,7 @@ export type RoomSignal = {
   belongingsVisible?: boolean;
   items?: ItemLabel[];
   peopleCount?: number;
+  noiseDbfs?: number;
   noiseDb?: number;
   confidence?: number;
   source: OccupancySourceKind;

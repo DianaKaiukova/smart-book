@@ -30,6 +30,7 @@ export function recordOccupancy(event: OccupancyEvent): RecordResult {
     departure: left ? ts : continuous && !event.occupied ? previous.departure : undefined,
     belongingsVisible: event.items ? event.items.length > 0 : event.belongingsVisible,
     peopleCount: event.peopleCount,
+    noiseDbfs: event.noiseDbfs,
     noiseDb: event.noiseDb,
     confidence: event.confidence,
     source: event.source,

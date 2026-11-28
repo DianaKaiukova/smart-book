@@ -126,6 +126,7 @@ export async function computeRoomStatuses(options: ComputeOptions = {}): Promise
       booked: result.booked,
       occupied: result.occupied,
       sensorOnline: Boolean(signal),
+      noiseDbfs: signal?.noiseDbfs,
       noiseDb: signal?.noiseDb,
       noiseLevel: result.noiseLevel,
       items: signal?.items,

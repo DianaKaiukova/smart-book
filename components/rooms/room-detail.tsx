@@ -109,7 +109,7 @@ export function RoomDetail({
                   : (status.occupied ? "Person visible" : "No person or supported item detected")}
               </span>
             )}
-            {status ? <NoiseBadge level={status.noiseLevel} db={status.noiseDb} sensorOnline={status.sensorOnline} /> : null}
+            {status?.noiseDbfs !== undefined ? <span className="text-xs text-ink-secondary">Mic level {status.noiseDbfs.toFixed(1)} dBFS</span> : status ? <NoiseBadge level={status.noiseLevel} db={status.noiseDb} sensorOnline={status.sensorOnline} /> : null}
           </div>
         </div>
 

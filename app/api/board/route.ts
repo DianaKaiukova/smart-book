@@ -10,6 +10,7 @@ const packet = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("probe"), roomId }),
   z.strictObject({
     kind: z.literal("observation"), roomId,
+    noiseDbfs: z.number().min(-120).max(0).optional(),
     peopleCount: z.number().int().min(0).max(500),
     items: z.array(z.enum(itemLabels)).max(itemLabels.length).optional(),
   }),
@@ -36,7 +37,7 @@ export async function POST(request: Request) {
   }
   await ingestOccupancyEvent({
     roomId: room.id, source: "board", ts: new Date().toISOString(),
-    occupied: data.peopleCount > 0, peopleCount: data.peopleCount, items: data.items,
+    occupied: data.peopleCount > 0, peopleCount: data.peopleCount, items: data.items, noiseDbfs: data.noiseDbfs,
   });
   return Response.json({ accepted: 1 }, { status: 202 });
 }

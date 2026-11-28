@@ -175,6 +175,17 @@ function RoomCard({
                   ? "Free all day"
                   : "No booking"}
           </span>
+          {status?.sensorOnline && status.peopleCount !== undefined && (
+            <span className="flex items-center gap-1.5">
+              <Users className="size-4" aria-hidden />
+              {status.peopleCount} / {room.capacity} people
+            </span>
+          )}
+          {status?.sensorOnline && status.observationSource && (
+            <span className="text-xs text-ink-muted">
+              {status.observationSource === "board" ? "Live camera" : "Simulated sensor"}
+            </span>
+          )}
           {status ? (
             <NoiseBadge
               level={status.noiseLevel}

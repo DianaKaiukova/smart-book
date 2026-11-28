@@ -102,6 +102,17 @@ export function RoomDetail({
           </div>
           <div className="flex flex-col items-end gap-1.5">
             <StatusBadge state={state} long />
+            {status?.sensorOnline && status.peopleCount !== undefined && (
+              <span className="flex items-center gap-1.5 text-sm font-medium">
+                <Users className="size-4" aria-hidden />
+                {status.peopleCount} / {room.capacity} people
+              </span>
+            )}
+            {status?.sensorOnline && status.observationSource && (
+              <span className="text-xs text-ink-muted">
+                {status.observationSource === "board" ? "Live camera" : "Simulated sensor"}
+              </span>
+            )}
             {status?.belongingsVisible !== undefined && (
               <span className="text-xs text-ink-secondary">
                 {status.belongingsVisible
@@ -200,7 +211,7 @@ export function RoomDetail({
                 onClick={() =>
                   run(() => bookNowAction({ roomId: room.id, minutes: nowMinutes }), `${room.id} is yours.`)
                 }
-                className="h-10 rounded-lg bg-accent text-sm font-medium text-white hover:bg-accent-hover disabled:opacity-60"
+                className="h-10 rounded-lg bg-accent text-sm font-medium text-white hover:opacity-90 disabled:opacity-60"
               >
                 {state === "ghost_booking" ? "Grab this room" : "Book now"} · {nowMinutes} min
               </button>

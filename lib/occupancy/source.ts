@@ -6,38 +6,71 @@ import { globalSingleton } from "@/lib/global-singleton";
 import { ensureDemoBookings } from "@/lib/occupancy/sim-scenario";
 import { SimOccupancySource } from "@/lib/occupancy/sim-source";
 
-// The ONE seam for occupancy. OCCUPANCY_SOURCE=sim (default) runs the in-process
-// simulator; OCCUPANCY_SOURCE=board starts nothing here — the board bridge POSTs
-// OccupancyEvents to /api/occupancy, which feeds the same ingest.
+type SourceState = {
+  started: boolean;
+  sim?: SimOccupancySource;
+};
 
-type SourceState = { started: boolean; sim?: SimOccupancySource };
-
-const state = globalSingleton<SourceState>("__smartbook_occupancy_source", () => ({
-  started: false,
-}));
+const state = globalSingleton<SourceState>(
+    "__smartbook_occupancy_source",
+    () => ({
+      started: false,
+    }),
+);
 
 export function ensureOccupancySource(): void {
   if (state.started) return;
   state.started = true;
-  if (appConfig.occupancySource !== "sim") return;
+
+  const boardMode = appConfig.occupancySource === "board";
+
+  if (
+      boardMode &&
+      process.env.SIMULATE_OTHER_ROOMS !== "true"
+  ) return;
+
+  const boardRooms = new Set(
+      (process.env.BOARD_ROOM_IDS ?? "")
+          .split(",")
+          .map(id => id.trim())
+          .filter(Boolean)
+  );
 
   const sim = new SimOccupancySource(
-    async () => (await db.room.findMany({ select: { id: true }, orderBy: { id: "asc" } })).map((r) => r.id),
-    appConfig.simTickMs,
+      async () => {
+        const rooms = await db.room.findMany({
+          select: { id: true },
+          orderBy: { id: "asc" },
+        });
+
+        return rooms
+            .map(r => r.id)
+            .filter(id => !boardMode || !boardRooms.has(id));
+      },
+      appConfig.simTickMs,
   );
+
   state.sim = sim;
 
-  void ensureDemoBookings().catch((error) => console.error("[sim] demo bookings failed", error));
+  if (!boardMode) {
+    void ensureDemoBookings().catch(error =>
+        console.error("[sim] demo bookings failed", error)
+    );
+  }
 
-  // Dynamic import keeps ingest → room-status → source free of a static cycle.
-  sim.subscribe((event) => {
+  sim.subscribe(event => {
+    if (boardMode && boardRooms.has(event.roomId)) return;
+
     void import("@/lib/occupancy/ingest")
-      .then(({ ingestOccupancyEvent }) => ingestOccupancyEvent(event))
-      .catch((error) => console.error("[sim] ingest failed", error));
+        .then(({ ingestOccupancyEvent }) =>
+            ingestOccupancyEvent(event)
+        )
+        .catch(error =>
+            console.error("[sim] ingest failed", error)
+        );
   });
 }
 
-/** Simulator handle for the admin control panel; undefined when running on the board. */
 export function getSimulator(): SimOccupancySource | undefined {
   ensureOccupancySource();
   return state.sim;

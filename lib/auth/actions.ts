@@ -40,6 +40,8 @@ const signupSchema = z.object({
   name: z.string().trim().min(2, "Name must be at least 2 characters.").max(60),
   email: z.email("Enter a valid email.").max(120),
   password: z.string().min(8, "Password must be at least 8 characters.").max(200),
+  // Self-service accounts choose student or teacher; admin is assigned, never self-selected.
+  role: z.enum(["STUDENT", "TEACHER"]).default("STUDENT"),
 });
 
 export async function signupAction(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
@@ -47,6 +49,7 @@ export async function signupAction(_prev: AuthFormState, formData: FormData): Pr
     name: formData.get("name"),
     email: formData.get("email"),
     password: formData.get("password"),
+    role: formData.get("role") ?? undefined,
   });
   if (!parsed.success) {
     const fieldErrors: Record<string, string> = {};
@@ -66,7 +69,7 @@ export async function signupAction(_prev: AuthFormState, formData: FormData): Pr
       name: parsed.data.name,
       email,
       passwordHash: await bcrypt.hash(parsed.data.password, 10),
-      role: "STUDENT",
+      role: parsed.data.role,
     },
     select: { id: true },
   });

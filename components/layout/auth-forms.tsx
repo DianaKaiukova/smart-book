@@ -8,6 +8,11 @@ import { SpinLoader } from "@/components/ui/spin-loader";
 import { TextFieldInput } from "@/components/ui/text-field-input";
 import { loginAction, signupAction, type AuthFormState } from "@/lib/auth/actions";
 
+const SIGNUP_ROLES = [
+  { value: "STUDENT", label: "Student" },
+  { value: "TEACHER", label: "Teacher" },
+] as const;
+
 export function LoginForm({ redirectTo }: { redirectTo: string }) {
   const [state, action, pending] = useActionState<AuthFormState, FormData>(loginAction, undefined);
 
@@ -47,6 +52,25 @@ export function SignupForm() {
 
   return (
     <form action={action} className="flex flex-col gap-4">
+      <fieldset className="flex flex-col gap-1.5">
+        <legend className="mb-1.5 text-sm font-medium text-ink">I am a…</legend>
+        <div className="inline-flex gap-1 rounded-lg bg-subtle p-1">
+          {SIGNUP_ROLES.map((option, index) => (
+            <label key={option.value} className="flex-1">
+              <input
+                type="radio"
+                name="role"
+                value={option.value}
+                defaultChecked={index === 0}
+                className="peer sr-only"
+              />
+              <span className="block cursor-pointer rounded-md px-4 py-1.5 text-center text-sm font-medium text-ink-secondary transition-colors hover:text-ink peer-checked:bg-accent peer-checked:text-white peer-checked:shadow-(--shadow-sm)">
+                {option.label}
+              </span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
       <TextFieldInput
         label="Name"
         name="name"

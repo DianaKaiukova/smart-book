@@ -1,28 +1,28 @@
 "use client";
 
-import { CalendarPlus, Clock, Ghost, LogIn, Users, X, Zap } from "lucide-react";
+import { CalendarPlus, Ghost, LogIn, Users, X, Zap } from "lucide-react";
 import { useMemo, useState, useTransition } from "react";
 
 import { useToast } from "@/components/layout/toaster";
-import { DAY_END_HOUR, DAY_START_HOUR, DayTimeline, type BusySlot } from "@/components/rooms/day-timeline";
+import { DayTimeline, type BusySlot } from "@/components/rooms/day-timeline";
 import { NoiseBadge, StatusBadge } from "@/components/rooms/status-badge";
 import { DatePicker } from "@/components/ui/date-picker";
 import { SegmentedToggleButton } from "@/components/ui/segmented-toggle-button";
-import { SelectMenu, type SelectOption } from "@/components/ui/select-menu";
 import { bookNowAction, bookSlotAction, cancelBookingAction, checkInAction } from "@/lib/booking/actions";
 import { BOOKING_RULES, NOW_DURATION_OPTIONS } from "@/lib/booking/rules";
+import { createMeetingAction } from "@/lib/courses/actions";
 import { formatDayRange, formatRange, formatTime, fromLocalInputs, toDateInputValue } from "@/lib/format";
 import type { StateResponse } from "@/lib/reconciliation/room-status-types";
 import type { RoomView } from "@/lib/rooms/rooms-types";
 import { usePolling } from "@/lib/use-polling";
 
 const DURATION_LABELS = NOW_DURATION_OPTIONS.map((m) => (m < 60 ? `${m}m` : `${m / 60}h`.replace(".5h", "h30")));
-const SLOT_DURATIONS = [30, 60, 90, 120, 180, 240].filter((m) => m <= BOOKING_RULES.maxSlotMinutes);
-const DURATION_OPTIONS: SelectOption<number>[] = SLOT_DURATIONS.map((m) => ({
-  value: m,
-  label: m < 60 ? `${m} min` : `${m / 60} h`,
-}));
-const START_STEP_MINUTES = 15;
+const SLOT_FIELD = "rounded-lg border border-line bg-white px-3 py-2 text-sm outline-none focus:border-accent";
+
+function toMinutes(value: string): number {
+  const [hour, minute] = value.split(":").map(Number);
+  return hour * 60 + minute;
+}
 
 export function RoomDetail({
   room,
@@ -46,6 +46,8 @@ export function RoomDetail({
   const [day, setDay] = useState(() => toDateInputValue(new Date(initial.now)));
   const [startTime, setStartTime] = useState<string | null>(null);
   const [slotMinutes, setSlotMinutes] = useState(60);
+  const [repeatWeekly, setRepeatWeekly] = useState(false);
+  const [repeatUntil, setRepeatUntil] = useState(() => toDateInputValue(new Date(Date.now() + 56 * 86400000)));
 
   const canBookNow = (state === "free" || state === "ghost_booking") && !active?.isMine;
   const nextStart = status?.nextBooking ? new Date(status.nextBooking.start) : null;
@@ -71,16 +73,6 @@ export function RoomDetail({
     const start = fromLocalInputs(day, startTime);
     return { start, end: new Date(start.getTime() + slotMinutes * 60_000) };
   }, [day, startTime, slotMinutes]);
-
-  // 15-minute start times within the schedule window; past or already-booked starts are disabled.
-  const startOptions: SelectOption<string>[] = [];
-  for (let minutes = DAY_START_HOUR * 60; minutes < DAY_END_HOUR * 60; minutes += START_STEP_MINUTES) {
-    const time = `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
-    const start = fromLocalInputs(day, time);
-    const end = new Date(start.getTime() + START_STEP_MINUTES * 60_000);
-    const taken = busy.some((b) => new Date(b.start) < end && new Date(b.end) > start);
-    startOptions.push({ value: time, label: time, disabled: start.getTime() < nowMs || taken });
-  }
 
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_380px]">
@@ -228,48 +220,88 @@ export function RoomDetail({
             <CalendarPlus className="size-4 text-accent" aria-hidden /> Book a slot
           </h2>
           <div className="grid grid-cols-2 gap-2 text-sm">
-            <div className="flex flex-col gap-1">
+            <label className="flex flex-col gap-1">
               <span className="text-xs text-ink-muted">Start</span>
-              <SelectMenu
-                ariaLabel="Start time"
-                value={startTime}
-                options={startOptions}
-                onChange={setStartTime}
-                placeholder="--:--"
-                icon={Clock}
+              <input
+                type="time"
+                aria-label="Start time"
+                value={startTime ?? ""}
+                onChange={(event) => setStartTime(event.target.value || null)}
+                className={SLOT_FIELD}
               />
-            </div>
-            <div className="flex flex-col gap-1">
-              <span className="text-xs text-ink-muted">Duration</span>
-              <SelectMenu
-                ariaLabel="Duration"
+            </label>
+            <label className="flex flex-col gap-1">
+              <span className="text-xs text-ink-muted">Duration (min)</span>
+              <input
+                type="number"
+                aria-label="Duration in minutes"
+                min={15}
+                max={BOOKING_RULES.maxSlotMinutes}
+                step={15}
                 value={slotMinutes}
-                options={DURATION_OPTIONS}
-                onChange={setSlotMinutes}
+                onChange={(event) => setSlotMinutes(Math.max(15, Number(event.target.value) || 0))}
+                className={SLOT_FIELD}
               />
-            </div>
+            </label>
           </div>
+
+          <label className="flex items-center gap-2 text-sm text-ink">
+            <input
+              type="checkbox"
+              checked={repeatWeekly}
+              onChange={(event) => setRepeatWeekly(event.target.checked)}
+              className="size-4 rounded border-line accent-accent"
+            />
+            Repeat weekly
+          </label>
+          {repeatWeekly ? (
+            <label className="flex flex-col gap-1 text-sm">
+              <span className="text-xs text-ink-muted">Until</span>
+              <DatePicker ariaLabel="Repeat until" value={repeatUntil} min={day} onChange={setRepeatUntil} />
+            </label>
+          ) : null}
+
           <p className="text-xs text-ink-muted">
-            {slotRange ? formatDayRange(slotRange.start.toISOString(), slotRange.end.toISOString()) : "Pick a start time or tap a free cell in the schedule."}
+            {slotRange
+              ? `${repeatWeekly ? "Weekly · " : ""}${formatDayRange(slotRange.start.toISOString(), slotRange.end.toISOString())}`
+              : "Pick a start time or tap a free cell in the schedule."}
           </p>
           <button
             type="button"
             disabled={pending || !slotRange}
-            onClick={() =>
-              slotRange &&
-              run(
-                () =>
-                  bookSlotAction({
-                    roomId: room.id,
-                    start: slotRange.start.toISOString(),
-                    end: slotRange.end.toISOString(),
-                  }),
-                "Booked.",
-              )
-            }
+            onClick={() => {
+              if (!slotRange || !startTime) return;
+              if (repeatWeekly) {
+                const startMin = toMinutes(startTime);
+                run(
+                  () =>
+                    createMeetingAction({
+                      title: "",
+                      roomId: room.id,
+                      weekday: slotRange.start.getDay(),
+                      startMin,
+                      endMin: startMin + slotMinutes,
+                      frequency: "WEEKLY",
+                      startDate: day,
+                      endDate: repeatUntil,
+                    }),
+                  "Weekly meeting scheduled.",
+                );
+              } else {
+                run(
+                  () =>
+                    bookSlotAction({
+                      roomId: room.id,
+                      start: slotRange.start.toISOString(),
+                      end: slotRange.end.toISOString(),
+                    }),
+                  "Booked.",
+                );
+              }
+            }}
             className="h-10 rounded-lg border border-accent text-sm font-medium text-accent-hover hover:bg-accent-soft disabled:opacity-50"
           >
-            Book slot
+            {repeatWeekly ? "Schedule weekly" : "Book slot"}
           </button>
         </section>
       </aside>

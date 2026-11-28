@@ -14,7 +14,7 @@ export default function TeachPage() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-ink">My courses</h1>
-          <p className="text-sm text-ink-muted">Schedule classes for the semester and manage who's enrolled.</p>
+          <p className="text-sm text-ink-muted">Schedule classes for the semester and manage who&apos;s enrolled.</p>
         </div>
       </div>
       <Suspense fallback={<div className="h-40 animate-pulse rounded-2xl bg-subtle" />}>

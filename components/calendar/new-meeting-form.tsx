@@ -33,7 +33,7 @@ export function NewMeetingForm({ rooms }: { rooms: { id: string; name: string }[
 
   const today = iso(new Date());
   const [startDate, setStartDate] = useState(today);
-  const [endDate, setEndDate] = useState(iso(new Date(Date.now() + 56 * 86400000))); // 8 weeks
+  const [endDate, setEndDate] = useState(() => iso(new Date(Date.now() + 56 * 86400000))); // 8 weeks
 
   function submit(formData: FormData) {
     const input = {

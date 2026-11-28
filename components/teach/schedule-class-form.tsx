@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useTransition } from "react";
 
 import { useToast } from "@/components/layout/toaster";
 import { scheduleClassAction } from "@/lib/courses/actions";

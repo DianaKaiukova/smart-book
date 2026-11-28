@@ -17,7 +17,7 @@ export function AddDeadlineForm() {
   const [pending, startTransition] = useTransition();
   const [open, setOpen] = useState(false);
   const today = localIso(new Date());
-  const [dueDate, setDueDate] = useState(localIso(new Date(Date.now() + 14 * 86400000)));
+  const [dueDate, setDueDate] = useState(() => localIso(new Date(Date.now() + 14 * 86400000)));
 
   function submit(formData: FormData) {
     const input = {

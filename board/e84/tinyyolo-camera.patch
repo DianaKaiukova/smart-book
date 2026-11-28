@@ -1,0 +1,85 @@
+diff --git a/proj_cm55/Makefile b/proj_cm55/Makefile
+index 4d7dea6..cbfecd9 100644
+--- a/proj_cm55/Makefile
++++ b/proj_cm55/Makefile
+@@ -51,7 +51,7 @@ NN_MODEL_FOLDER=ml_pipeline_eur_src
+ 
+ # Model Name to be loaded to the firmware
+ # Your model name should be your model directory name
+-NN_MODEL_NAME=YOLACT_PERSON_SEGMENTATION
++NN_MODEL_NAME=TINY_YOLO_V2_OBJECT_DETECTION
+ 
+ # Choose the inference engine
+ # tflm      -- TensorFlow Lite for Microcontrollers inference engine with interpreter
+@@ -111,7 +111,7 @@ endif
+ 
+ # Add define to build code for CM55 and include additional files
+ ifeq (cm55, $(ML_IMAGIMOB_CPU))
+-DEFINES+=ML_IMAGIMOB_CM55 MODEL_NAME=$(NN_MODEL_NAME) CY_ML_MODEL_MEM=.cy_socmem_data
++DEFINES+=ML_IMAGIMOB_CM55 MODEL_NAME=$(NN_MODEL_NAME) CY_ML_MODEL_MEM=.constdata
+ 
+ # Add the model file based on the inference and data types
+ SOURCES+=$(wildcard $(NN_MODEL_FOLDER)/$(NN_MODEL_NAME)/*_$(NN_INFERENCE_ENGINE)_model_$(NN_TYPE).c*) $(wildcard $(NN_MODEL_FOLDER)/$(NN_MODEL_NAME)/pipeline.c*)
+@@ -163,7 +163,7 @@ ASFLAGS+=
+ LDFLAGS+=
+ 
+ # Additional / custom libraries to link in to the application.
+-LDLIBS+=../ml_pipeline_eur_libs/YOLACT_PERSON_SEGMENTATION_pipeline.a
++LDLIBS+=../ml_pipeline_eur_libs/TINY_YOLO_V2_OBJECT_DETECTION_pipeline.a
+ 
+ # Path to the linker script to use (if empty, use the default linker script).
+ LINKER_SCRIPT+=
+diff --git a/proj_cm55/lcd_utlis/source/image_conv.c b/proj_cm55/lcd_utlis/source/image_conv.c
+index 406f6f1..384d858 100644
+--- a/proj_cm55/lcd_utlis/source/image_conv.c
++++ b/proj_cm55/lcd_utlis/source/image_conv.c
+@@ -812,8 +812,10 @@ void draw_image_pixel( uint16_t *pDst, uint16_t x, uint16_t y, uint16_t r, uint1
+  *  void
+  *
+  *******************************************************************************/
++extern void smartbook_person_box(void);
+ void IMAGE_DrawRect( uint16_t *pdst, int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint16_t r, uint16_t g, uint16_t b, uint16_t lcd_w, uint16_t lcd_h )
+ {
++    smartbook_person_box();
+     uint16_t rgb565 = ifx_pixel_RGB888_to_RGB565(r, g, b);
+ 
+     ifx_image_draw_line_u16( pdst, x0, y0, x1, y0, rgb565, lcd_w, lcd_h );
+diff --git a/proj_cm55/source/inference_task.c b/proj_cm55/source/inference_task.c
+index bb699ec..1b019f6 100644
+--- a/proj_cm55/source/inference_task.c
++++ b/proj_cm55/source/inference_task.c
+@@ -38,6 +38,20 @@
+ * Header File
+ *******************************************************************************/
+ #include "pipeline.h"
++#include "camera_observation.h"
++
++/* ABI of the pinned TinyYOLOv2 firmware archive. */
++extern uint32_t result; /* mtb_ml_model_run result */
++extern int status;      /* processOutput result */
++extern uint8_t _device_connected;
++extern bool Camera_not_supported;
++static unsigned frame_people;
++
++/* The TinyYOLOv2 pipeline draws one rectangle per retained person. */
++void smartbook_person_box(void)
++{
++    ++frame_people;
++}
+ 
+ /*******************************************************************************
+ * Function Name: ml_pipeline_task
+@@ -58,6 +72,13 @@ void ml_pipeline_task(void *arg)
+         getData();
+         ml_pipeline_preprocess();
+         ml_pipeline_inference();
++        frame_people = 0;
+         ml_pipeline_post_process();
++#ifndef STATIC_IMAGE
++        if (_device_connected && !Camera_not_supported && result == 0 &&
++            status == PIPELINE_OK && frame_people <= MAX_DETECTIONS) {
++            smartbook_camera_observation(frame_people, false, false);
++        }
++#endif
+     }
+ }

@@ -93,3 +93,23 @@ Success → `202 {accepted, unknownRooms}`. Bad key → `401`. Unknown room → 
 
 - [`bridge.py`](bridge.py) — serial/log → `/api/occupancy` bridge (stdlib HTTP; pyserial only for live serial).
 - `board-serial-sample.txt` — captured real serial output (add during the session).
+
+## E84 camera observations
+
+Start from Infineon's [AI Hub vision example](https://github.com/Infineon/mtb-example-psoc-edge-ml-aihub-deploy-vision)
+and its E84 person detector. Add `camera_observation.h` to the CM55 application.
+In the successful frame inference callback, count accepted person detections and call
+`smartbook_camera_observation(people, false, false)`. Skip frames on capture or inference errors.
+Only set the second argument to true with weights that actually evaluate belongings.
+The third argument reports whether a supported item was detected in that frame.
+The firmware integration and weights must be built and validated in ModusToolbox.
+
+Run `python bridge.py --camera` on the lab PC using the serial port and ingest settings above.
+For a replay, append these lines to the tailed log, repeating each line three times:
+
+    SMARTBOOK_CAMERA 1 unknown
+    SMARTBOOK_CAMERA 0 yes
+    SMARTBOOK_CAMERA 0 no
+
+The latter two observations exercise a future item-capable model. Only people trigger
+occupancy and automatic check-in. Fresh item observations appear on room details.

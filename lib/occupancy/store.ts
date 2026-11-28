@@ -20,6 +20,7 @@ export function recordOccupancy(event: OccupancyEvent): RecordResult {
   const signal: RoomSignal = {
     roomId: event.roomId,
     occupied: event.occupied,
+    belongingsVisible: event.belongingsVisible,
     peopleCount: event.peopleCount,
     noiseDb: event.noiseDb,
     confidence: event.confidence,

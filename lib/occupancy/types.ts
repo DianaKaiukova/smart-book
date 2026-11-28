@@ -4,6 +4,7 @@ export type OccupancySourceKind = "board" | "sim";
 export type OccupancyEvent = {
   roomId: string;
   occupied: boolean;
+  belongingsVisible?: boolean;
   peopleCount?: number;
   noiseDb?: number;
   confidence?: number;
@@ -19,6 +20,7 @@ export interface OccupancySource {
 export type RoomSignal = {
   roomId: string;
   occupied: boolean;
+  belongingsVisible?: boolean;
   peopleCount?: number;
   noiseDb?: number;
   confidence?: number;

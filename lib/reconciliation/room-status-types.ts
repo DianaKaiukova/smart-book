@@ -22,6 +22,7 @@ export type LiveRoomStatus = {
   sensorOnline: boolean;
   noiseDb?: number;
   noiseLevel?: NoiseLevel;
+  belongingsVisible?: boolean;
   peopleCount?: number;
   ghostAt?: string;
   activeBooking?: LiveBooking;

@@ -128,6 +128,7 @@ export async function computeRoomStatuses(options: ComputeOptions = {}): Promise
       sensorOnline: Boolean(signal),
       noiseDb: signal?.noiseDb,
       noiseLevel: result.noiseLevel,
+      belongingsVisible: signal?.belongingsVisible,
       peopleCount: signal?.peopleCount,
       ghostAt: result.ghostAt?.toISOString(),
       activeBooking,

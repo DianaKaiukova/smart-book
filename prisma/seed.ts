@@ -51,14 +51,24 @@ const ROOMS = [
   { id: "N.2.57a", name: "Meeting Room", floor: "Level 2", capacity: 8, amenities: MEETING },
 ];
 
+// Room pool category (teachers book anything; students only STUDY / MEETING).
+function categoryFor(name: string): "LECTURE" | "SEMINAR" | "LAB" | "STUDY" | "MEETING" {
+  if (/lab/i.test(name)) return "LAB";
+  if (/seminar/i.test(name)) return "SEMINAR";
+  if (/self access|study/i.test(name)) return "STUDY";
+  if (/meeting|project/i.test(name)) return "MEETING";
+  return "SEMINAR";
+}
+
 // Seed passwords come from the environment so they are not committed in plain
 // text. Set SEED_*_PASSWORD in your local .env (see .env); the fallback
 // is a non-secret placeholder, not a real default to rely on.
 const SEED_FALLBACK_PASSWORD = "changeme";
 const USERS = [
   { email: "admin@smartbook.dev", name: "Fiona Facilities", role: "ADMIN" as const, password: process.env.SEED_ADMIN_PASSWORD || SEED_FALLBACK_PASSWORD },
-  { email: "member@smartbook.dev", name: "Mia Member", role: "MEMBER" as const, password: process.env.SEED_MEMBER_PASSWORD || SEED_FALLBACK_PASSWORD },
-  { email: "holder@smartbook.dev", name: "Harry Holder", role: "MEMBER" as const, password: process.env.SEED_HOLDER_PASSWORD || SEED_FALLBACK_PASSWORD },
+  { email: "teacher@smartbook.dev", name: "Dr. Tom Teacher", role: "TEACHER" as const, password: process.env.SEED_TEACHER_PASSWORD || SEED_FALLBACK_PASSWORD },
+  { email: "member@smartbook.dev", name: "Mia Member", role: "STUDENT" as const, password: process.env.SEED_MEMBER_PASSWORD || SEED_FALLBACK_PASSWORD },
+  { email: "holder@smartbook.dev", name: "Harry Holder", role: "STUDENT" as const, password: process.env.SEED_HOLDER_PASSWORD || SEED_FALLBACK_PASSWORD },
 ];
 
 function at(dayOffset: number, hour: number, minute = 0): Date {
@@ -72,7 +82,7 @@ async function main() {
   // Drop rooms that are no longer part of the building (their bookings cascade).
   await db.room.deleteMany({ where: { id: { notIn: ROOMS.map((r) => r.id) } } });
   for (const room of ROOMS) {
-    const data = { ...room, amenities: JSON.stringify(room.amenities) };
+    const data = { ...room, amenities: JSON.stringify(room.amenities), category: categoryFor(room.name) };
     await db.room.upsert({ where: { id: room.id }, update: data, create: data });
   }
 

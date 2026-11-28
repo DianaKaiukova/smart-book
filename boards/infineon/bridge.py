@@ -24,7 +24,7 @@ Usage (on the Live Lab remote PC):
     python bridge.py --logfile C:\\path\\to\\teraterm.log
 
 Config is read from environment variables or the flags below.
-See board/README.md for the full session runbook.
+See the README in this folder for the full session runbook.
 """
 
 from __future__ import annotations

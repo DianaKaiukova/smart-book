@@ -1,7 +1,7 @@
 # E84 camera with the existing operator relay
 
 The operator can keep watching the board display and pressing Space in
-`board/presence_control.py` from origin/main (commit f675da3). That script
+`boards/infineon/presence_control.py` from origin/main (commit f675da3). That script
 continues to send to /api/occupancy. No firmware patch is needed for manual
 relay. To see or automatically forward frame counts, use the optional build below.
 
@@ -27,13 +27,13 @@ There are three places to keep straight. **SmartBook** is the web app you open i
 
 | File | Role |
 |---|---|
-| board/presence_control.py | Diana's manual relay on origin/main. Sends the operator's Space-key changes to the app. |
-| board/camera_observation.h | Formats a camera result as a short line of text for the board's serial output. |
-| board/e84/tinyyolo-camera.patch | Updates the vendor vision project to count detected people and call that header for each valid frame. |
-| board/bridge.py | Optional Python reader. With --camera it reads those lines from serial or a terminal log and sends stable observations to /api/occupancy. |
+| boards/infineon/presence_control.py | Diana's manual relay on origin/main. Sends the operator's Space-key changes to the app. |
+| boards/infineon/camera_observation.h | Formats a camera result as a short line of text for the board's serial output. |
+| boards/infineon/e84/tinyyolo-camera.patch | Updates the vendor vision project to count detected people and call that header for each valid frame. |
+| boards/infineon/bridge.py | Optional Python reader. With --camera it reads those lines from serial or a terminal log and sends stable observations to /api/occupancy. |
 | app/api/occupancy/route.ts | Receives the manual relay and serial bridge events. |
-| board/e84/https-probe.patch, smartbook_client.h, smartbook_config.example.h | Separate Wi-Fi test and C networking helpers. The config template supplies the hostname, room ID and key for that test. |
-| app/api/board/route.ts and board/e84/README.md | Direct Wi-Fi receiver and its setup guide. HTTP 200 is the connection probe. HTTP 202 means the app accepted an observation. |
+| boards/infineon/e84/https-probe.patch, smartbook_client.h, smartbook_config.example.h | Separate Wi-Fi test and C networking helpers. The config template supplies the hostname, room ID and key for that test. |
+| app/api/board/route.ts and boards/infineon/e84/README.md | Direct Wi-Fi receiver and its setup guide. HTTP 200 is the connection probe. HTTP 202 means the app accepted an observation. |
 
 ### Firmware files and commands
 
@@ -43,7 +43,7 @@ There are three places to keep straight. **SmartBook** is the web app you open i
    into the application's ml_pipeline_eur_libs directory, replacing pipeline.h.
    The expected SHA-256 of TINY_YOLO_V2_OBJECT_DETECTION_pipeline.a is
    e11e714001a0f2b325e38214330e42004a7fd0304130ed73c77d0d812674359d.
-3. Copy SmartBook's board/camera_observation.h into proj_cm55/source.
+3. Copy SmartBook's boards/infineon/camera_observation.h into proj_cm55/source.
    From the application root run `git apply --check /path/to/tinyyolo-camera.patch`
    then `git apply /path/to/tinyyolo-camera.patch`. Build the entire application
    and program the kit following Infineon's example. The patch selects the model,

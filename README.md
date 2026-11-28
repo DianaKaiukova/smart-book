@@ -86,10 +86,10 @@ to `/api/occupancy` with header `x-occupancy-key: <OCCUPANCY_INGEST_KEY>`:
 Returns `202 { "accepted": n, "unknownRooms": [] }`. Rooms with no signal for 60 s
 are treated as offline and never flagged as ghosts.
 
-Two board paths live under [`board/`](board/):
-- [`board/`](board/README.md) — **PSOC Edge E84** (Infineon) relay/bridge + the camera-observation integration.
-- [`board/velxio/`](board/velxio/README.md) — **Velxio XIAO ESP32-S3** camera + mic integration.
+Two board integrations live under [`boards/`](boards/):
+- [`boards/infineon/`](boards/infineon/README.md) — **PSOC Edge E84** (Infineon) relay/bridge + camera-observation integration.
+- [`boards/velxio/`](boards/velxio/README.md) — **Velxio XIAO ESP32-S3** camera + mic integration.
 
 ## Scripts
 
-`npm run dev` · `build` · `lint` · `typecheck` · `test` · `db:push` *(via `npx prisma db push`)* · `db:seed` · `db:reset`
+`npm run dev` · `build` · `lint` · `typecheck` · `test` · `db:push` · `db:seed` · `db:reset` *(reset = push + seed)*

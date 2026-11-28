@@ -1,7 +1,7 @@
 # Operator relay: the board detects presence (webcam vision demo); you toggle here.
-# SPACE = flip occupied/empty for the room, q = quit. Posts to /api/occupancy.
+# Press ENTER to flip occupied/empty for the room. Ctrl+C to quit.
 # Run:  python presence_control.py <OCCUPANCY_INGEST_KEY> [ROOM_ID]
-import json, datetime, urllib.request, msvcrt, os, sys
+import json, datetime, urllib.request, os, sys
 
 URL = os.environ.get("SMARTBOOK_URL", "https://smart-book-bxu8.vercel.app")
 KEY = sys.argv[1] if len(sys.argv) > 1 else os.environ.get("OCCUPANCY_INGEST_KEY", "")
@@ -25,13 +25,13 @@ def post(occ):
 
 if not KEY:
     sys.exit("Pass the ingest key: python presence_control.py <KEY>")
-print(ROOM + ": SPACE = toggle presence, q = quit")
+print(ROOM + ": press ENTER to toggle occupied/empty  (Ctrl+C to quit)")
 occ = False
 post(occ)
 while True:
-    c = msvcrt.getch()
-    if c in (b"q", b"\x1b"):
+    try:
+        input()
+    except (EOFError, KeyboardInterrupt):
         break
-    if c == b" ":
-        occ = not occ
-        post(occ)
+    occ = not occ
+    post(occ)

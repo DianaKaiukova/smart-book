@@ -7,6 +7,7 @@ type ScriptedPresence = (secondsSinceStart: number) => boolean;
 
 /** The scripted demo scenario (§10). Rooms not listed stay empty unless toggled. */
 export const DEMO_SCRIPT: Record<string, { presence: ScriptedPresence; note: string }> = {
+  "N.0.56": { presence: (t) => t >= 10 && t < 75, note: "Student leaves a laptop after booking ends" },
   "N.0.27": { presence: () => true, note: "Booked and in use" },
   "N.0.15": { presence: () => false, note: "Booked, holder never shows → ghost booking" },
   "N.0.18": { presence: (t) => t >= 25, note: "Booked, holder walks in at +25s → auto check-in" },
@@ -172,6 +173,7 @@ export class SimOccupancySource implements OccupancySource {
         peopleCount,
         noiseDb,
         confidence: 0.95,
+        items: roomId === "N.0.56" ? (t < 10 ? ["bottle"] : ["bottle", "laptop"]) : undefined,
         source: "sim",
         ts,
       };

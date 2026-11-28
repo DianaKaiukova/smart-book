@@ -3,14 +3,21 @@
 import { Bot } from "lucide-react";
 import { useState } from "react";
 
+import { usePolling } from "@/lib/use-polling";
 import { ChatPanel } from "@/components/assistant/chat-panel";
 
 /** Floating assistant available on every app page. */
 export function AssistantDock() {
   const [open, setOpen] = useState(false);
 
+  const { data, error } = usePolling<{ message: string | null }>("/api/assistant/departure", 5000, { message: null });
   return (
     <>
+      {!error && data.message && (
+        <aside role="status" className={`fixed z-50 right-3 max-w-xs rounded-lg bg-white p-3 text-sm text-ink shadow-lg ${open ? "top-16" : "bottom-20"}`}>
+          <strong>SmartBookBot</strong><p>{data.message}</p>
+        </aside>
+      )}
       {open ? (
         <div className="fixed inset-x-2 bottom-2 z-40 flex h-[min(600px,80vh)] sm:inset-x-auto sm:right-4 sm:bottom-4 sm:w-96">
           <ChatPanel className="flex-1 shadow-2xl" onClose={() => setOpen(false)} />

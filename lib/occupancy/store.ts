@@ -1,3 +1,4 @@
+import { appConfig } from "@/lib/config";
 import { globalSingleton } from "@/lib/global-singleton";
 import type { OccupancyEvent, RoomSignal } from "@/lib/occupancy/types";
 
@@ -17,10 +18,17 @@ export function recordOccupancy(event: OccupancyEvent): RecordResult {
 
   const occupancyChanged = !previous || previous.occupied !== event.occupied;
 
+  const continuous = previous?.source === event.source &&
+    ts.getTime() - previous.ts.getTime() <= appConfig.signalStaleAfterMs;
+  const entered = continuous && !previous.occupied && event.occupied;
+  const left = continuous && previous.occupied && !event.occupied;
   const signal: RoomSignal = {
     roomId: event.roomId,
     occupied: event.occupied,
-    belongingsVisible: event.belongingsVisible,
+    items: event.items,
+    itemsBeforeEntry: entered ? previous.items : continuous ? previous.itemsBeforeEntry : undefined,
+    departure: left ? ts : continuous && !event.occupied ? previous.departure : undefined,
+    belongingsVisible: event.items ? event.items.length > 0 : event.belongingsVisible,
     peopleCount: event.peopleCount,
     noiseDb: event.noiseDb,
     confidence: event.confidence,

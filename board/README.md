@@ -1,4 +1,9 @@
-# Board integration — PSOC Edge E84 (Infineon Live Lab)
+# E84 camera and SmartBook integration
+
+Start with the end-of-booking reminder demo below. The challenge does not require a lab PC.
+The following serial bridge instructions are optional and assume access to a serial host.
+
+## Optional serial bridge — PSOC Edge E84 (Infineon Live Lab)
 
 Connects the real board to the deployed SmartBook app as the live occupancy
 source, replacing the simulator. The board detects whether a room is occupied;
@@ -113,3 +118,19 @@ For a replay, append these lines to the tailed log, repeating each line three ti
 
 The latter two observations exercise a future item-capable model. Only people trigger
 occupancy and automatic check-in. Fresh item observations appear on room details.
+
+### End-of-booking reminder demo
+
+Run SmartBook with the simulator and seeded demo holder. Open the floor view as
+the demo holder, with N.0.56 available for the scripted one-minute booking.
+On simulator start the room contains a bottle. At 10 seconds a student enters
+with a laptop. At 75 seconds the student leaves. SmartBookBot alerts the
+checked-in booking holder about the laptop. The alert is marked simulated.
+This scenario runs inside SmartBook and requires no lab PC.
+
+The occupancy API also accepts an optional `items` array of observed labels:
+backpack, laptop, handbag, suitcase, umbrella and bottle. Omit it when the
+sensor cannot identify objects. Empty means the detector evaluated the scene
+and found none of its supported objects. The E84 person-only model supplies
+presence only. Direct E84-to-server transport and on-device item classification
+still require integration and a board session.

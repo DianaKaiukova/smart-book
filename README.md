@@ -52,17 +52,10 @@ npm run dev                 # http://localhost:3000
 
 ## Demo accounts
 
-`npm run db:seed` creates these (passwords from `SEED_*_PASSWORD`, default `changeme`
-— set your own before any public deploy):
-
-| Role | Email |
-| --- | --- |
-| Admin | `admin@smartbook.dev` |
-| Teacher | `teacher@smartbook.dev` |
-| Student | `member@smartbook.dev` |
-| Student (holds demo bookings) | `holder@smartbook.dev` |
-
-You can also create your own account from the sign-up page (defaults to student).
+`npm run db:seed` creates one account per role (admin, teacher, student). Their
+passwords are defined in [`prisma/seed.ts`](prisma/seed.ts) and can be overridden
+with the matching `SEED_*_PASSWORD` before a private deploy. You can also create
+your own account from the sign-up page (defaults to student).
 
 ## Pages
 

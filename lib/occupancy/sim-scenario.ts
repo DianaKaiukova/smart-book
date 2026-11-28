@@ -5,7 +5,7 @@ import { db } from "@/lib/db";
 // Creates the bookings the scripted sim scenario needs, relative to "now",
 // so the demo works whenever it is started.
 
-export const DEMO_HOLDER_EMAIL = "holder@smartbook.dev";
+export const DEMO_STUDENT_EMAIL = "student@smartbook.dev";
 
 const DEMO_BOOKINGS = [
   { roomId: "N.0.56", startOffsetMin: 0, durationMin: 1 },
@@ -15,8 +15,8 @@ const DEMO_BOOKINGS = [
 ] as const;
 
 export async function ensureDemoBookings(now = new Date()): Promise<number> {
-  const holder = await db.user.findUnique({ where: { email: DEMO_HOLDER_EMAIL }, select: { id: true } });
-  if (!holder) return 0;
+  const student = await db.user.findUnique({ where: { email: DEMO_STUDENT_EMAIL }, select: { id: true } });
+  if (!student) return 0;
 
   let created = 0;
   for (const demo of DEMO_BOOKINGS) {
@@ -37,7 +37,7 @@ export async function ensureDemoBookings(now = new Date()): Promise<number> {
     if (conflict) continue;
 
     await db.booking.create({
-      data: { roomId: demo.roomId, userId: holder.id, start, end, kind: "SCHEDULED" },
+      data: { roomId: demo.roomId, userId: student.id, start, end, kind: "SCHEDULED" },
     });
     created += 1;
   }
@@ -50,7 +50,7 @@ export async function resetDemoBookings(now = new Date()): Promise<number> {
     where: {
       OR: [
         { roomId: { in: DEMO_BOOKINGS.filter((b) => b.roomId !== "N.0.56").map((b) => b.roomId) } },
-        { roomId: "N.0.56", user: { email: DEMO_HOLDER_EMAIL }, kind: "SCHEDULED" },
+        { roomId: "N.0.56", user: { email: DEMO_STUDENT_EMAIL }, kind: "SCHEDULED" },
       ],
       status: { in: ["RESERVED", "CHECKED_IN", "GHOST_RELEASED"] },
       start: { lte: new Date(now.getTime() + 2 * 60 * 60_000) },

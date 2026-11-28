@@ -90,7 +90,8 @@ async function main() {
     const passwordHash = await bcrypt.hash(password, 10);
     const saved = await db.user.upsert({
       where: { email: user.email },
-      update: { name: user.name, role: user.role },
+      // Reset the password on every seed so the demo credentials are deterministic.
+      update: { name: user.name, role: user.role, passwordHash },
       create: { ...user, passwordHash },
     });
     userIds[user.email] = saved.id;

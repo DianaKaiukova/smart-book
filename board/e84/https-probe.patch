@@ -1,0 +1,44 @@
+diff --git a/proj_cm33_ns/source/secure_http_client.c b/proj_cm33_ns/source/secure_http_client.c
+index 114a191..8313f3b 100644
+--- a/proj_cm33_ns/source/secure_http_client.c
++++ b/proj_cm33_ns/source/secure_http_client.c
+@@ -51,6 +51,7 @@
+ #include "secure_http_client.h"
+ #include "cy_http_client_api.h"
+ #include "secure_keys.h"
++#include "smartbook_client.h"
+ #include "lwip/ip_addr.h"
+ 
+ /* FreeRTOS header file */
+@@ -456,14 +457,10 @@ static cy_rslt_t configure_https_client(void)
+     ( void ) memset( &server_info, MEMSET_VAL, sizeof( server_info ) );
+ 
+     /* Set the credential information. */
+-    security_config.client_cert      = (const char *) &keyCLIENT_CERTIFICATE_PEM;
+-    security_config.client_cert_size = sizeof( keyCLIENT_CERTIFICATE_PEM );
+-    security_config.private_key      = (const char *) &keyCLIENT_PRIVATE_KEY_PEM;
+-    security_config.private_key_size = sizeof( keyCLIENT_PRIVATE_KEY_PEM );
+     security_config.root_ca          = (const char *) &keySERVER_ROOTCA_PEM;
+     security_config.root_ca_size     = sizeof( keySERVER_ROOTCA_PEM );
+-    server_info.host_name = HTTPS_SERVER_HOST;
+-    server_info.port = HTTPS_PORT;
++    server_info.host_name = SMARTBOOK_HOST;
++    server_info.port = 443;
+ 
+     /* Initialize the HTTP Client Library. */
+     result = cy_http_client_init();
+@@ -533,12 +530,9 @@ void https_client_task(void *arg)
+     {
+         printf("Successfully connected to http server\r\n");
+ 
+-        while(true)
+-        {
+-            /*fetch HTTP client Methods. */
+-            fetch_https_client_method();
+-        }
++        smartbook_probe(https_client);
+     }
++    vTaskDelete(NULL);
+ }
+ 
+ /*******************************************************************************

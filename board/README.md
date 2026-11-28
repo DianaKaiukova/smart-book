@@ -9,13 +9,23 @@ Connects the real board to the deployed SmartBook app as the live occupancy
 source, replacing the simulator. The board detects whether a room is occupied;
 [`bridge.py`](bridge.py) forwards that to `POST /api/occupancy`.
 
+> **What we actually used in the demo:** in the Infineon Live Lab the KitProg3
+> USB-UART (here **COM5**) is held exclusively by the platform (it feeds the lab's
+> own Console panel), so a second reader like Tera Term or `bridge.py`'s pyserial
+> **cannot open the port** ("Access denied"). We therefore ran
+> [`presence_control.py`](presence_control.py) — an operator relay that POSTs the
+> board's detection to `/api/occupancy` over HTTPS (no serial port needed):
+> `python presence_control.py <OCCUPANCY_INGEST_KEY> [ROOM_ID]`, then press ENTER
+> to toggle occupied/empty as the board detects you. The bridge below is for
+> environments where the serial port *is* readable.
+
 **Deployed app:** https://smart-book-bxu8.vercel.app
 **Live Lab:** https://infineon-live-lab.tenxerlabs.com/app/psoc-edge-e84 (myInfineon login)
 
 ## Architecture
 
 ```
-PSOC Edge E84  --UART/printf-->  Tera Term (COM4 @ 115200)
+PSOC Edge E84  --UART/printf-->  Tera Term (COM5 @ 115200)
    (vision firmware, lab webcam)        |
                                         v
                          bridge.py (on the Live Lab remote PC)
@@ -35,7 +45,9 @@ bridge on the lab PC reads it → POSTs to the app.
 
 ## Known from the docs (no need to rediscover in-session)
 
-- **Serial:** Tera Term on the remote PC, **COM4 "KitProg3 USB-UART", 115200 8N1**.
+- **Serial:** Tera Term on the remote PC, **"KitProg3 USB-UART", 115200 8N1** — the
+  port number varies per lab PC (we saw **COM5**, not the docs' COM4). Note the lab
+  platform usually holds this port, so see the relay note above.
 - **Presence firmware:** `ml-deepcraft-deploy-vision` (uses the lab webcam) — run
   it from ModusToolbox Project Creator. `ml-face-id` / `rock-paper-scissors-game`
   cover Face ID / gesture for the door-assistant stretch (S5).
@@ -74,9 +86,9 @@ Success → `202 {accepted, unknownRooms}`. Bad key → `401`. Unknown room → 
 1. **Reach check** — open the app URL in the remote PC's browser. ✅ → continue.
 2. **Run presence firmware** — in ModusToolbox, create + program
    `ml-deepcraft-deploy-vision` on `KIT_PSE84_EVAL_EPC2`. Open **Tera Term** on
-   **COM4 @ 115200**.
+   **COM5 @ 115200** (if the platform isn't already holding the port).
 3. **Capture the real output** — wave at / step in front of the webcam vs. clear
-   it. Copy ~20–40 lines for present and absent into `board/board-serial-sample.txt`.
+   it. Copy ~20–40 lines for present and absent to tune the parser against.
 4. **Tune the parser** — edit `parse_presence()` in [`bridge.py`](bridge.py) so it
    matches what the firmware actually prints (the defaults catch common wordings
    like "person", "people: N", "no detection").
@@ -96,8 +108,8 @@ Success → `202 {accepted, unknownRooms}`. Bad key → `401`. Unknown room → 
 
 ## Files
 
-- [`bridge.py`](bridge.py) — serial/log → `/api/occupancy` bridge (stdlib HTTP; pyserial only for live serial).
-- `board-serial-sample.txt` — captured real serial output (add during the session).
+- [`presence_control.py`](presence_control.py) — operator relay (ENTER toggles presence → `/api/occupancy`); what we used in the demo. Stdlib only.
+- [`bridge.py`](bridge.py) — serial/log → `/api/occupancy` bridge (stdlib HTTP; pyserial only for live serial), for when the serial port is readable.
 
 ## E84 camera observations
 

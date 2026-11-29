@@ -7,6 +7,7 @@ export const pendingActionSchema = z.discriminatedUnion("type", [
     type: z.literal("book_room"),
     args: z.object({
       roomId: z.string().min(1).max(32),
+      classGapDay: z.iso.date().optional(),
       /** Omitted = book now. */
       start: z.iso.datetime({ offset: true }).optional(),
       durationMinutes: z.number().int().min(15).max(240),

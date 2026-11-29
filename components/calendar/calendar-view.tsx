@@ -3,6 +3,7 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useMemo, useState } from "react";
 
+import { exportCalendar } from "@/lib/calendar/ical";
 import { cn } from "@/lib/cn";
 import { formatTime } from "@/lib/format";
 
@@ -38,6 +39,30 @@ const SOURCE_STYLE: Record<CalendarEvent["source"], string> = {
   booking: "border-line bg-canvas text-ink",
 };
 
+const SAMPLE_EVENTS = [
+  { source: "class", title: "Intro to Robotics", roomId: "N.0.07", startMin: 540, endMin: 600 },
+  { source: "meeting", title: "Project team meeting", roomId: "N.0.14a", startMin: 690, endMin: 735 },
+  { source: "study", title: "Review lecture notes", roomId: "N.0.54", startMin: 840, endMin: 885 },
+  { source: "booking", title: "Room booking · Presentation practice", roomId: "N.1.02a", startMin: 930, endMin: 990 },
+] as const;
+
+function sampleEvent(day: Date, sample: (typeof SAMPLE_EVENTS)[number]): CalendarEvent {
+  const start = new Date(day);
+  const end = new Date(day);
+  start.setHours(0, sample.startMin, 0, 0);
+  end.setHours(0, sample.endMin, 0, 0);
+  return {
+    id: `sample-${sample.source}-${start.toISOString()}`,
+    title: `Sample: ${sample.title}`,
+    roomId: sample.roomId,
+    roomName: "Sample room",
+    start: start.toISOString(),
+    end: end.toISOString(),
+    source: sample.source,
+    mine: false,
+  };
+}
+
 export function CalendarView({ events }: { events: CalendarEvent[] }) {
   const [offset, setOffset] = useState(0);
 
@@ -62,6 +87,10 @@ export function CalendarView({ events }: { events: CalendarEvent[] }) {
     [days, events],
   );
 
+  const showSamples = offset === 0 && byDay.every(day => day.length === 0);
+
+  const samples = showSamples ? SAMPLE_EVENTS.map((sample, index) => sampleEvent(days[index], sample)) : [];
+
   const monthLabel = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric" }).format(weekStart);
   const today = new Date();
 
@@ -69,7 +98,23 @@ export function CalendarView({ events }: { events: CalendarEvent[] }) {
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-base font-semibold text-ink">{monthLabel}</h2>
-        <div className="flex items-center gap-1">
+        <div className="flex flex-wrap items-center justify-end gap-1">
+          <button
+            type="button"
+            onClick={() => {
+              const file = new Blob([exportCalendar([...events, ...samples])], { type: "text/calendar;charset=utf-8" });
+              const url = URL.createObjectURL(file);
+              const link = document.createElement("a");
+              link.href = url;
+              link.download = "smartbook.ics";
+              link.click();
+              window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+            }}
+            className="rounded-lg border border-line px-3 py-1.5 text-xs font-medium hover:bg-canvas"
+            title="Export the last 2 weeks and next 10 weeks"
+          >
+            Export .ics
+          </button>
           <button
             type="button"
             onClick={() => setOffset((o) => o - 1)}
@@ -94,9 +139,15 @@ export function CalendarView({ events }: { events: CalendarEvent[] }) {
         </div>
       </div>
 
+      {showSamples && (
+        <p className="text-xs text-ink-muted">Sample events for this empty week. These examples are included in the export and do not reserve rooms.</p>
+      )}
+
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
         {days.map((d, i) => {
           const isToday = sameDay(d, today);
+          const sample = samples[i];
+          const dayEvents = sample ? [sample] : byDay[i];
           return (
             <div key={i} className="flex min-h-40 flex-col gap-1.5 rounded-xl border border-line bg-white p-2">
               <div className={cn("flex items-baseline gap-1.5 px-1", isToday && "text-accent")}>
@@ -105,10 +156,10 @@ export function CalendarView({ events }: { events: CalendarEvent[] }) {
                   {d.getDate()}
                 </span>
               </div>
-              {byDay[i].length === 0 ? (
+              {dayEvents.length === 0 ? (
                 <span className="px-1 pt-1 text-xs text-ink-muted">—</span>
               ) : (
-                byDay[i].map((e) => (
+                dayEvents.map((e) => (
                   <div
                     key={e.id}
                     className={cn("rounded-lg border px-2 py-1.5 text-xs leading-tight", SOURCE_STYLE[e.source])}
@@ -117,7 +168,7 @@ export function CalendarView({ events }: { events: CalendarEvent[] }) {
                     <div className="font-medium tabular-nums">
                       {formatTime(e.start)}–{formatTime(e.end)}
                     </div>
-                    <div className="truncate font-semibold">{e.title}</div>
+                    <div className="truncate font-semibold">{sample ? e.title.slice("Sample: ".length) : e.title}</div>
                     <div className="truncate text-ink-muted">{e.roomId}</div>
                   </div>
                 ))

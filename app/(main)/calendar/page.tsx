@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 
 import { CalendarView } from "@/components/calendar/calendar-view";
 import { NewMeetingForm } from "@/components/calendar/new-meeting-form";
+import { isStudent } from "@/lib/auth/roles";
 import { requireUser } from "@/lib/auth/session";
 import { listCalendarEvents } from "@/lib/courses/courses-service";
 import { listRooms } from "@/lib/rooms/rooms";
@@ -31,13 +33,25 @@ async function CalendarContent() {
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-ink">My calendar</h1>
           <p className="text-sm text-ink-muted">Your classes, meetings and bookings — rooms are held for each session.</p>
         </div>
-        <NewMeetingForm rooms={meetingRooms} />
+        <div className="flex flex-wrap items-start gap-2">
+          <Link href="/" className="inline-flex rounded-lg border border-line bg-white px-3 py-2 text-sm font-medium hover:bg-canvas">
+            Book a room
+          </Link>
+          <NewMeetingForm rooms={meetingRooms} />
+        </div>
       </div>
+      <p className="text-sm text-ink-muted">
+        {isStudent(user.role) ? (
+          <>Classes appear when a teacher enrolls you. Add deadlines in the <Link href="/planner" className="font-medium text-accent underline">Study planner</Link> to generate study blocks.</>
+        ) : (
+          <>Create a course and schedule its classes in <Link href="/teach" className="font-medium text-accent underline">Teach</Link>.</>
+        )}
+      </p>
       <CalendarView events={events} />
     </div>
   );

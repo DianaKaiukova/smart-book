@@ -60,12 +60,11 @@ function categoryFor(name: string): "LECTURE" | "SEMINAR" | "LAB" | "STUDY" | "M
   return "SEMINAR";
 }
 
-// Demo accounts: one per role. These passwords are public demo credentials
-// (the whole point is that anyone can sign in to try the live demo), so they
-// live here in plain text like the accounts documented in the README. A
-// matching SEED_*_PASSWORD in .env overrides each one for a private deploy.
+// Public demo accounts — teacher and student only, so anyone can sign in to try
+// the live demo. These passwords live here in plain text on purpose (they match
+// the README); a matching SEED_*_PASSWORD in .env overrides each for a private
+// deploy. Admin accounts are provisioned separately and never published here.
 const USERS = [
-  { email: "admin@smartbook.dev", name: "Fiona Facilities", role: "ADMIN" as const, password: process.env.SEED_ADMIN_PASSWORD || "AdMiN0987!" },
   { email: "teacher@smartbook.dev", name: "Dr. Tom Teacher", role: "TEACHER" as const, password: process.env.SEED_TEACHER_PASSWORD || "teacher1234!" },
   { email: "student@smartbook.dev", name: "Mia Student", role: "STUDENT" as const, password: process.env.SEED_STUDENT_PASSWORD || "student1234!" },
 ];

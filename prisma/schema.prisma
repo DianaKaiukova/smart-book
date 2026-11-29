@@ -96,6 +96,26 @@ model Room {
   series    BookingSeries[]
 }
 
+// Latest occupancy signal per room, persisted so it is shared across serverless
+// instances (an in-memory store only works on a single long-running server).
+// One row per room; the occupancy source upserts it, the floor view reads it.
+model RoomSignal {
+  roomId            String    @id
+  occupied          Boolean
+  items             String? // JSON array string of observed items, e.g. '["laptop"]'
+  itemsBeforeEntry  String? // JSON array string of items seen before someone entered
+  belongingsVisible Boolean?
+  peopleCount       Int?
+  noiseDb           Float?
+  noiseDbfs         Float?
+  confidence        Float?
+  source            String // "board" | "sim"
+  ts                DateTime
+  departure         DateTime?
+  emptySince        DateTime?
+  occupiedSince     DateTime?
+}
+
 model Course {
   id          String          @id @default(cuid())
   code        String // e.g. "MATH-201"

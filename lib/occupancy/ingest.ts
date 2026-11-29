@@ -9,7 +9,7 @@ import { computeRoomStatuses } from "@/lib/reconciliation/room-status";
  * Recomputes the room's status when presence flips so auto check-in happens immediately.
  */
 export async function ingestOccupancyEvent(event: OccupancyEvent): Promise<RoomSignal> {
-  const { signal, occupancyChanged } = recordOccupancy(event);
+  const { signal, occupancyChanged } = await recordOccupancy(event);
   if (occupancyChanged) {
     await computeRoomStatuses({ roomIds: [event.roomId] });
   }

@@ -5,7 +5,11 @@ import { z } from "zod";
 
 import type { PendingAction } from "@/lib/assistant/types";
 import type { SessionUser } from "@/lib/auth/session";
-import { findConflicts, validateBookNow, validateSlot } from "@/lib/booking/availability";
+import { classGaps, freeIntervals } from "@/lib/assistant/class-gaps";
+import { listCalendarEvents } from "@/lib/courses/courses-service";
+import { canBookRoomCategory } from "@/lib/auth/roles";
+import { addDays, wallToUtc } from "@/lib/time/zoned";
+import { blocksAvailability, findConflicts, validateBookNow, validateSlot } from "@/lib/booking/availability";
 import { bookNow, bookSlot, cancelBooking, listMyBookings } from "@/lib/booking/booking-service";
 import { BOOKING_RULES } from "@/lib/booking/rules";
 import { appConfig } from "@/lib/config";
@@ -105,6 +109,11 @@ const START = {
 
 export function toolDefinitions(role: SessionUser["role"]): ChatCompletionFunctionTool[] {
   const tools = [
+    fn("class_gap_room", "Look up the signed-in user's class gaps and available rooms on a local date. Set propose only if asked to book.", {
+      date: { type: "string", description: "YYYY-MM-DD in the user's timezone" },
+      durationMinutes: { type: "integer", minimum: 15, maximum: 240 },
+      roomId: ROOM_ID, propose: { type: "boolean" },
+    }, ["date", "durationMinutes"]),
     fn("get_floor_status", "Live status of every room (free / booked / in use / occupied / ghost booking, noise).", {
       floor: { type: "string", description: 'Optional floor filter, e.g. "Level 1"' },
     }),
@@ -244,6 +253,41 @@ async function findFreeRoom(raw: unknown, ctx: ToolContext) {
     })),
     totalMatches: candidates.length,
   };
+}
+
+async function calendarForDay(user: SessionUser, day: string, zone: string) {
+  const [y, m, d] = day.split("-").map(Number);
+  const date = { y, m, d };
+  return listCalendarEvents(user, wallToUtc(date, 0, zone), wallToUtc(addDays(date, 1), 0, zone));
+}
+
+async function classGapRoom(raw: unknown, ctx: ToolContext): Promise<ToolOutcome> {
+  const args = z.object({
+    date: z.iso.date(), durationMinutes: bookArgs.shape.durationMinutes,
+    roomId: roomArgs.shape.roomId.optional(), propose: z.boolean().default(false),
+  }).parse(raw);
+  const events = await calendarForDay(ctx.user, args.date, ctx.timeZone);
+  const earliest = new Date(Math.ceil(+ctx.now / 60_000) * 60_000);
+  const duration = args.durationMinutes * 60_000;
+  const gaps = classGaps(events, earliest).filter(g => +g.end - +g.start >= duration);
+  if (!gaps.length) return { result: { message: "No gap of that length between your classes on this date." } };
+  const rooms = (await listRooms()).filter(r => canBookRoomCategory(ctx.user.role, r.category) &&
+    (!args.roomId || args.roomId === r.id));
+  const busy = await blockingBookings(rooms.map(r => r.id), gaps[0].start, gaps[gaps.length - 1].end);
+  const options = gaps.flatMap(gap => rooms.flatMap(room => {
+    const blocks = busy.filter(b => b.roomId === room.id && blocksAvailability(b.status));
+    const interval = freeIntervals(gap, blocks).find(i => +i.end - +i.start >= duration);
+    if (!interval) return [];
+    return [{ roomId: room.id, start: isoWithOffset(interval.start, ctx.timeZone),
+      end: isoWithOffset(new Date(+interval.start + duration), ctx.timeZone) }];
+  })).sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
+  const result = { gaps: gaps.map(g => [localLabel(g.start, ctx.timeZone), hhmm(g.end, ctx.timeZone)]),
+    options: options.slice(0, 5) };
+  if (!args.propose || !options.length) return { result };
+  const slot = options[0];
+  const summary = `Book ${slot.roomId} between classes, ${localLabel(new Date(slot.start), ctx.timeZone)}–${hhmm(new Date(slot.end), ctx.timeZone)}`;
+  return { result: { ...result, proposed: slot }, pendingAction: { type: "book_room", summary,
+    args: { roomId: slot.roomId, start: slot.start, durationMinutes: args.durationMinutes, classGapDay: args.date } } };
 }
 
 async function checkAvailability(raw: unknown, ctx: ToolContext) {
@@ -390,6 +434,7 @@ export async function runTool(name: string, rawArgs: string, ctx: ToolContext): 
     return { result: { error: "Arguments were not valid JSON." } };
   }
   try {
+    if (name === "class_gap_room") return await classGapRoom(args, ctx);
     if (name === "book_room") return await proposeBooking(args, ctx);
     if (name === "cancel_booking") return await proposeCancel(args, ctx);
     const handler = HANDLERS[name];
@@ -407,6 +452,14 @@ export async function executeConfirmedAction(action: PendingAction, user: Sessio
     return cancelBooking(user, action.args.bookingId);
   }
   const { roomId, start, durationMinutes } = action.args;
+  if (action.args.classGapDay) {
+    const events = await calendarForDay(user, action.args.classGapDay, timeZone);
+    const since = start ? new Date(start) : new Date(NaN);
+    const until = +since + durationMinutes * 60_000;
+    if (!classGaps(events, since).some(g => +g.start <= +since && until <= +g.end)) {
+      return { ok: false as const, error: "Your class gap changed. Ask me to find another slot." };
+    }
+  }
   const result = start
     ? await bookSlot(user, roomId, { start: new Date(start), end: new Date(new Date(start).getTime() + durationMinutes * 60_000) })
     : await bookNow(user, roomId, durationMinutes);

@@ -26,6 +26,7 @@ function systemPrompt(ctx: ToolContext): string {
     `Current time: ${localLabel(ctx.now, ctx.timeZone)} (${isoWithOffset(ctx.now, ctx.timeZone)}, timezone ${ctx.timeZone}).`,
     `Rules: book-now up to ${BOOKING_RULES.maxNowMinutes} min, future slots ${BOOKING_RULES.minMinutes}–${BOOKING_RULES.maxSlotMinutes} min, on any future date.`,
     `Room states: free; booked (holder not arrived yet); booked_in_use; occupied (people inside without a booking); ghost_booking (booked but sensors show it empty — anyone may book it now, which releases the no-show booking).`,
+    `For gaps between classes, use class_gap_room with the requested local date and duration (default 30 minutes). Ask for the day if unclear. Set propose=true only for a booking request; this displays the existing Confirm button. If no slot fits, explain that.`,
     `Always use tools for facts about rooms and bookings; never invent availability.`,
     `book_room and cancel_booking only PROPOSE an action. The app shows a Confirm button; never say something is booked or cancelled until the user confirmed.`,
     `Pass times as ISO 8601 with the user's UTC offset. Omit start to book "now".`,
@@ -65,7 +66,7 @@ export async function runAssistant(
 
     messages.push({ role: "assistant", content: message.content ?? null, tool_calls: toolCalls });
     for (const call of toolCalls) {
-      const isWrite = call.function.name === "book_room" || call.function.name === "cancel_booking";
+      const isWrite = call.function.name === "class_gap_room" || call.function.name === "book_room" || call.function.name === "cancel_booking";
       const outcome =
         isWrite && pendingAction
           ? { result: { error: "Only one action can be confirmed at a time. Ask the user to confirm the first one." } }

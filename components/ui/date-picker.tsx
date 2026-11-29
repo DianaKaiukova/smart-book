@@ -24,6 +24,8 @@ export function DatePicker({
   const rootRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [month, setMonth] = useState(() => monthOf(value));
+  // Open rightward by default; flip to the left only when it would overflow the viewport.
+  const [alignRight, setAlignRight] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -53,7 +55,12 @@ export function DatePicker({
         aria-expanded={open}
         aria-haspopup="dialog"
         onClick={() => {
-          if (!open) setMonth(monthOf(value));
+          if (!open) {
+            setMonth(monthOf(value));
+            const rect = rootRef.current?.getBoundingClientRect();
+            // 288px = popover width (w-72); flip left if it would run off the right edge.
+            if (rect) setAlignRight(rect.left + 288 > window.innerWidth - 8);
+          }
           setOpen(!open);
         }}
         className={cn(
@@ -69,7 +76,10 @@ export function DatePicker({
         <div
           role="dialog"
           aria-label="Choose date"
-          className="absolute right-0 top-full z-20 mt-1 w-72 rounded-xl border border-line bg-surface p-3 shadow-(--shadow-md)"
+          className={cn(
+            "absolute top-full z-20 mt-1 w-72 rounded-xl border border-line bg-surface p-3 shadow-(--shadow-md)",
+            alignRight ? "right-0" : "left-0",
+          )}
         >
           <div className="mb-2 flex items-center justify-between">
             <MonthButton label="Previous month" disabled={!canPrev} onClick={() => setMonth(shiftMonth(month, -1))}>

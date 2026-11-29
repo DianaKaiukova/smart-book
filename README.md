@@ -90,6 +90,51 @@ Two board integrations live under [`boards/`](boards/):
 - [`boards/infineon/`](boards/infineon/README.md) — **PSOC Edge E84** (Infineon) relay/bridge + camera-observation integration.
 - [`boards/velxio/`](boards/velxio/README.md) — **Velxio XIAO ESP32-S3** camera + mic integration.
 
+### Velxio camera setup
+
+The **XIAO ESP32S3 Sense** runs a FOMO person detector and writes
+`SMARTBOOK_VELXIO` observations to Serial Monitor. This firmware reports
+detected people only.
+
+You can download the Edge Impulse FOMO model from this link:
+<https://studio.edgeimpulse.com/public/121370/latest>.
+
+Go to **Clone this project**. Then go to **Deployment** and set **Arduino library**
+as the **Deployment target** and **TensorFlow Lite** as the **inference engine**,
+also choose **Quantized(int8)** for **Model Optimizations and performance**, then
+download the **.zip** file.
+
+1. Install Arduino CLI and have the Edge Impulse Arduino library ZIP ready.
+   The build expects the library to contain `Person_detection_FOMO_inferencing.h`.
+   From the SmartBook repo root, run:
+
+   ```bash
+   bash boards/velxio/fomo/build.sh "/path/to/model-library.zip" reference
+   ```
+
+   The script installs the ESP32 Arduino core if needed and builds the
+   plain-C inference variant. Keep the model ZIP, extracted library, and
+   generated firmware out of Git.
+
+2. Select **XIAO ESP32S3 Sense** in Velxio. Use **File → Upload firmware** to
+   load `SmartBookFOMO.ino.merged.bin` from `boards/velxio/fomo/build/reference/`.
+   Turn on **Camera**, click **Run**, and keep **Serial Monitor** visible at
+   **115200 baud**.
+
+3. To send readings to SmartBook, use a server running with
+   `OCCUPANCY_SOURCE=board`. Install Playwright for Python, set
+   `OCCUPANCY_INGEST_KEY` in your terminal to the server's configured value,
+   and run the relay from the repo root:
+
+   ```bash
+   export SMARTBOOK_URL="https://smart-book-bxu8.vercel.app"
+   python3 boards/velxio/velxio_live.py --room N.0.56
+   ```
+
+   Run Velxio in the Chrome window opened by the relay. **HTTP 202** in the
+   terminal confirms SmartBook accepted a reading. Step into and out of view
+   and check the room status.
+
 ## Scripts
 
 `npm run dev` · `build` · `lint` · `typecheck` · `test` · `db:push` · `db:seed` · `db:reset` *(reset = push + seed)*

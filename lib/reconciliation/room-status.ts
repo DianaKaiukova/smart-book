@@ -4,7 +4,7 @@ import { appConfig } from "@/lib/config";
 import { db } from "@/lib/db";
 import { globalSingleton } from "@/lib/global-singleton";
 import { ensureOccupancySource } from "@/lib/occupancy/source";
-import { getSignal } from "@/lib/occupancy/store";
+import { getSignals } from "@/lib/occupancy/store";
 import type { RoomSignal } from "@/lib/occupancy/types";
 import {
   reconcileRoom,
@@ -33,8 +33,7 @@ export const reconcileConfig: ReconcileConfig = {
   loudFromDb: appConfig.loudFromDb,
 };
 
-function freshSignal(roomId: string, now: Date): RoomSignal | undefined {
-  const signal = getSignal(roomId);
+function freshSignal(signal: RoomSignal | undefined, now: Date): RoomSignal | undefined {
   if (!signal) return undefined;
   return now.getTime() - signal.ts.getTime() <= appConfig.signalStaleAfterMs ? signal : undefined;
 }
@@ -60,7 +59,7 @@ export async function computeRoomStatuses(options: ComputeOptions = {}): Promise
 
   await completePastBookings(now);
 
-  const [rooms, activeBookings, upcomingBookings] = await Promise.all([
+  const [rooms, activeBookings, upcomingBookings, signals] = await Promise.all([
     db.room.findMany({
       where: roomFilter ? { id: roomFilter } : undefined,
       select: { id: true },
@@ -84,6 +83,7 @@ export async function computeRoomStatuses(options: ComputeOptions = {}): Promise
       include: { user: { select: { name: true } } },
       orderBy: { start: "asc" },
     }),
+    getSignals(options.roomIds),
   ]);
 
   const autoCheckIns: string[] = [];
@@ -91,7 +91,7 @@ export async function computeRoomStatuses(options: ComputeOptions = {}): Promise
   const statuses = rooms.map((room): LiveRoomStatus => {
     const booking = activeBookings.find((b) => b.roomId === room.id);
     const next = upcomingBookings.find((b) => b.roomId === room.id);
-    const signal = freshSignal(room.id, now);
+    const signal = freshSignal(signals.get(room.id), now);
 
     const result = reconcileRoom({
       now,

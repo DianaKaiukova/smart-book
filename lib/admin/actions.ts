@@ -113,7 +113,7 @@ export async function restartDemoAction(): Promise<ActionResult> {
   const sim = getSimulator();
   if (!sim) return fail("The simulator is off (OCCUPANCY_SOURCE=board).");
   await resetDemoBookings();
-  clearSignals();
+  await clearSignals();
   sim.restartScenario();
   refresh();
   return ok(undefined, "Demo scenario restarted.");

@@ -1,14 +1,15 @@
 import { expect, it } from "vitest";
-import { clearSignals, recordOccupancy } from "./store";
+import { deriveSignal } from "./signal";
 import { departureReminder } from "./departure";
-import type { ItemLabel } from "./types";
+import type { ItemLabel, RoomSignal } from "./types";
 
 it("reminds after a booking ends, excludes items visible on entry and expires stale sightings", () => {
-  clearSignals();
   const room = "N.0.56";
   const end = new Date(60_000);
+  let previous: RoomSignal | undefined;
   function observe(ms: number, occupied: boolean, items: ItemLabel[]) {
-    return recordOccupancy({ roomId: room, ts: new Date(ms).toISOString(), source: "sim", occupied, items }).signal;
+    previous = deriveSignal(previous, { roomId: room, ts: new Date(ms).toISOString(), source: "sim", occupied, items }).signal;
+    return previous;
   }
   observe(1000, false, ["bottle"]);
   const busy = observe(2000, true, ["bottle", "laptop"]);

@@ -1,52 +1,96 @@
-import { appConfig } from "@/lib/config";
-import { globalSingleton } from "@/lib/global-singleton";
-import type { OccupancyEvent, RoomSignal } from "@/lib/occupancy/types";
+import { db } from "@/lib/db";
+import { deriveSignal, type RecordResult } from "@/lib/occupancy/signal";
+import type { ItemLabel, OccupancyEvent, OccupancySourceKind, RoomSignal } from "@/lib/occupancy/types";
 
-// Latest occupancy per room. Deliberately in memory only (not persisted).
-const signals = globalSingleton("__smartbook_signals", () => new Map<string, RoomSignal>());
+// Latest occupancy per room, persisted to the DB (the RoomSignal table) so the
+// value is shared across serverless instances — an occupancy POST and a floor
+// read can land on different instances, so an in-memory map is not enough.
 
-export type RecordResult = { signal: RoomSignal; occupancyChanged: boolean };
+export type { RecordResult };
 
-export function recordOccupancy(event: OccupancyEvent): RecordResult {
-  const ts = new Date(event.ts);
-  const previous = signals.get(event.roomId);
+type RoomSignalRow = {
+  roomId: string;
+  occupied: boolean;
+  items: string | null;
+  itemsBeforeEntry: string | null;
+  belongingsVisible: boolean | null;
+  peopleCount: number | null;
+  noiseDb: number | null;
+  noiseDbfs: number | null;
+  confidence: number | null;
+  source: string;
+  ts: Date;
+  departure: Date | null;
+  emptySince: Date | null;
+  occupiedSince: Date | null;
+};
 
-  // Ignore out-of-order events.
-  if (previous && ts < previous.ts) {
-    return { signal: previous, occupancyChanged: false };
-  }
+function parseItems(value: string | null): ItemLabel[] | undefined {
+  if (!value) return undefined;
+  const parsed = JSON.parse(value) as ItemLabel[];
+  return parsed.length > 0 ? parsed : undefined;
+}
 
-  const occupancyChanged = !previous || previous.occupied !== event.occupied;
-
-  const continuous = previous?.source === event.source &&
-    ts.getTime() - previous.ts.getTime() <= appConfig.signalStaleAfterMs;
-  const entered = continuous && !previous.occupied && event.occupied;
-  const left = continuous && previous.occupied && !event.occupied;
-  const signal: RoomSignal = {
-    roomId: event.roomId,
-    occupied: event.occupied,
-    items: event.items,
-    itemsBeforeEntry: entered ? previous.items : continuous ? previous.itemsBeforeEntry : undefined,
-    departure: left ? ts : continuous && !event.occupied ? previous.departure : undefined,
-    belongingsVisible: event.items ? event.items.length > 0 : event.belongingsVisible,
-    peopleCount: event.peopleCount,
-    noiseDbfs: event.noiseDbfs,
-    noiseDb: event.noiseDb,
-    confidence: event.confidence,
-    source: event.source,
-    ts,
-    emptySince: event.occupied ? undefined : occupancyChanged ? ts : previous?.emptySince,
-    occupiedSince: event.occupied ? (occupancyChanged ? ts : previous?.occupiedSince) : undefined,
+function rowToSignal(row: RoomSignalRow): RoomSignal {
+  return {
+    roomId: row.roomId,
+    occupied: row.occupied,
+    belongingsVisible: row.belongingsVisible ?? undefined,
+    items: parseItems(row.items),
+    peopleCount: row.peopleCount ?? undefined,
+    noiseDbfs: row.noiseDbfs ?? undefined,
+    noiseDb: row.noiseDb ?? undefined,
+    confidence: row.confidence ?? undefined,
+    source: row.source as OccupancySourceKind,
+    ts: row.ts,
+    itemsBeforeEntry: parseItems(row.itemsBeforeEntry),
+    departure: row.departure ?? undefined,
+    emptySince: row.emptySince ?? undefined,
+    occupiedSince: row.occupiedSince ?? undefined,
   };
-
-  signals.set(event.roomId, signal);
-  return { signal, occupancyChanged };
 }
 
-export function getSignal(roomId: string): RoomSignal | undefined {
-  return signals.get(roomId);
+function signalToRow(signal: RoomSignal): RoomSignalRow {
+  return {
+    roomId: signal.roomId,
+    occupied: signal.occupied,
+    items: signal.items ? JSON.stringify(signal.items) : null,
+    itemsBeforeEntry: signal.itemsBeforeEntry ? JSON.stringify(signal.itemsBeforeEntry) : null,
+    belongingsVisible: signal.belongingsVisible ?? null,
+    peopleCount: signal.peopleCount ?? null,
+    noiseDb: signal.noiseDb ?? null,
+    noiseDbfs: signal.noiseDbfs ?? null,
+    confidence: signal.confidence ?? null,
+    source: signal.source,
+    ts: signal.ts,
+    departure: signal.departure ?? null,
+    emptySince: signal.emptySince ?? null,
+    occupiedSince: signal.occupiedSince ?? null,
+  };
 }
 
-export function clearSignals(): void {
-  signals.clear();
+export async function recordOccupancy(event: OccupancyEvent): Promise<RecordResult> {
+  const existing = await db.roomSignal.findUnique({ where: { roomId: event.roomId } });
+  const previous = existing ? rowToSignal(existing as RoomSignalRow) : undefined;
+  const result = deriveSignal(previous, event);
+  if (result.signal === previous) return result; // out-of-order: nothing to write
+
+  const row = signalToRow(result.signal);
+  await db.roomSignal.upsert({ where: { roomId: event.roomId }, create: row, update: row });
+  return result;
+}
+
+export async function getSignal(roomId: string): Promise<RoomSignal | undefined> {
+  const row = await db.roomSignal.findUnique({ where: { roomId } });
+  return row ? rowToSignal(row as RoomSignalRow) : undefined;
+}
+
+/** All current signals (optionally limited to some rooms), for the floor read path. */
+export async function getSignals(roomIds?: string[]): Promise<Map<string, RoomSignal>> {
+  const rows = await db.roomSignal.findMany({ where: roomIds ? { roomId: { in: roomIds } } : undefined });
+  return new Map(rows.map((row) => [row.roomId, rowToSignal(row as RoomSignalRow)]));
+}
+
+export async function clearSignals(): Promise<void> {
+  await db.roomSignal.deleteMany({});
 }

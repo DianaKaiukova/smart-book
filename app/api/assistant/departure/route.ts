@@ -17,7 +17,7 @@ export async function GET() {
     select: { roomId: true, end: true },
   });
   for (const { roomId, end } of bookings) {
-    const message = departureReminder(roomId, end, getSignal(roomId), now, appConfig.signalStaleAfterMs);
+    const message = departureReminder(roomId, end, await getSignal(roomId), now, appConfig.signalStaleAfterMs);
     if (message) return Response.json({ message }, { headers: { "Cache-Control": "no-store" } });
   }
   return Response.json({ message: null }, { headers: { "Cache-Control": "no-store" } });

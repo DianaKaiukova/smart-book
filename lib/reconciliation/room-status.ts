@@ -1,8 +1,10 @@
 import "server-only";
 
+import { getSimExcludedRooms, isSimulationEnabled } from "@/lib/app-settings";
 import { appConfig } from "@/lib/config";
 import { db } from "@/lib/db";
 import { globalSingleton } from "@/lib/global-singleton";
+import { simulatedSignals } from "@/lib/occupancy/sim-signals";
 import { ensureOccupancySource } from "@/lib/occupancy/source";
 import { getSignals } from "@/lib/occupancy/store";
 import type { RoomSignal } from "@/lib/occupancy/types";
@@ -59,7 +61,7 @@ export async function computeRoomStatuses(options: ComputeOptions = {}): Promise
 
   await completePastBookings(now);
 
-  const [rooms, activeBookings, upcomingBookings, signals] = await Promise.all([
+  const [rooms, activeBookings, upcomingBookings, signals, simEnabled, simExcluded] = await Promise.all([
     db.room.findMany({
       where: roomFilter ? { id: roomFilter } : undefined,
       select: { id: true },
@@ -84,7 +86,22 @@ export async function computeRoomStatuses(options: ComputeOptions = {}): Promise
       orderBy: { start: "asc" },
     }),
     getSignals(options.roomIds),
+    isSimulationEnabled(),
+    getSimExcludedRooms(),
   ]);
+
+  // Demo mode: fill in a simulated signal for any room without a fresh real one,
+  // so the whole floor looks live on the deployment without a background loop.
+  // A real (board) signal always wins, so a connected board overrides the sim;
+  // rooms an admin excluded are skipped entirely (to test a real board there).
+  if (simEnabled) {
+    const excluded = new Set(simExcluded);
+    const sim = simulatedSignals(now, rooms.filter((room) => !excluded.has(room.id)).map((room) => room.id));
+    for (const room of rooms) {
+      if (excluded.has(room.id)) continue;
+      if (!freshSignal(signals.get(room.id), now)) signals.set(room.id, sim.get(room.id)!);
+    }
+  }
 
   const autoCheckIns: string[] = [];
 

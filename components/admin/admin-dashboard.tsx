@@ -6,7 +6,7 @@ import { useTransition } from "react";
 
 import { useToast } from "@/components/layout/toaster";
 import { NoiseBadge, StatusBadge } from "@/components/rooms/status-badge";
-import { reclaimGhostAction, restartDemoAction, setSimOccupancyAction } from "@/lib/admin/actions";
+import { reclaimGhostAction, restartDemoAction, setSimOccupancyAction, setSimRoomAction, setSimulationAction } from "@/lib/admin/actions";
 import type { AdminRoomStatus, AdminState } from "@/lib/admin/admin-types";
 import { cn } from "@/lib/cn";
 import { formatRange, formatRelative, formatTime } from "@/lib/format";
@@ -45,6 +45,25 @@ export function AdminDashboard({ initial, pollIntervalMs }: { initial: AdminStat
       void refresh();
     });
   }
+
+  function toggleSimulation(enabled: boolean) {
+    startTransition(async () => {
+      const result = await setSimulationAction(enabled);
+      if (result.ok) toast.success(result.message ?? "Updated.");
+      else toast.error(result.error);
+      void refresh();
+    });
+  }
+
+  function toggleRoomSim(roomId: string, enabled: boolean) {
+    startTransition(async () => {
+      const result = await setSimRoomAction({ roomId, enabled });
+      if (!result.ok) toast.error(result.error);
+      void refresh();
+    });
+  }
+
+  const excludedRooms = new Set(data.simExcludedRooms);
 
   const s = data.stats;
   const cards = [
@@ -100,18 +119,40 @@ export function AdminDashboard({ initial, pollIntervalMs }: { initial: AdminStat
       <section className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-sm font-semibold uppercase tracking-wide text-ink-muted">
-            Live occupancy · source: {data.occupancySource === "sim" ? "simulator" : "PSOC Edge board"}
+            Live occupancy
           </h2>
-          {data.sim ? (
+          <div className="flex items-center gap-2">
             <button
               type="button"
               disabled={pending}
-              onClick={restart}
-              className="flex items-center gap-1.5 rounded-lg border border-line bg-white px-3 py-1.5 text-xs font-medium hover:bg-canvas disabled:opacity-60"
+              onClick={() => toggleSimulation(!data.simulationEnabled)}
+              aria-pressed={data.simulationEnabled}
+              title={
+                data.simulationEnabled
+                  ? "Simulated occupancy is on. Turn off to test a real board (only connected rooms report)."
+                  : "Turn on to simulate occupancy across the whole floor (no board needed)."
+              }
+              className={cn(
+                "flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors disabled:opacity-60",
+                data.simulationEnabled
+                  ? "border-accent bg-accent text-white hover:bg-accent-hover"
+                  : "border-line bg-white text-ink-secondary hover:bg-canvas",
+              )}
             >
-              <RotateCcw className="size-3.5" aria-hidden /> Restart demo ({data.sim.secondsSinceStart}s)
+              <span aria-hidden className={cn("size-2 rounded-full", data.simulationEnabled ? "bg-white" : "bg-ink-muted")} />
+              Simulated sensors: {data.simulationEnabled ? "On" : "Off"}
             </button>
-          ) : null}
+            {data.sim ? (
+              <button
+                type="button"
+                disabled={pending}
+                onClick={restart}
+                className="flex items-center gap-1.5 rounded-lg border border-line bg-white px-3 py-1.5 text-xs font-medium hover:bg-canvas disabled:opacity-60"
+              >
+                <RotateCcw className="size-3.5" aria-hidden /> Restart demo ({data.sim.secondsSinceStart}s)
+              </button>
+            ) : null}
+          </div>
         </div>
         <div className="overflow-x-auto rounded-2xl border border-line bg-white">
           <table className="w-full min-w-[760px] text-left text-sm">
@@ -121,7 +162,7 @@ export function AdminDashboard({ initial, pollIntervalMs }: { initial: AdminStat
                 <th className="px-3 py-2">State</th>
                 <th className="px-3 py-2">Sensor</th>
                 <th className="px-3 py-2">Booking</th>
-                {data.sim ? <th className="px-3 py-2">Simulate</th> : null}
+                {data.simulationEnabled || data.sim ? <th className="px-3 py-2">Simulate</th> : null}
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
@@ -131,7 +172,10 @@ export function AdminDashboard({ initial, pollIntervalMs }: { initial: AdminStat
                   room={room}
                   now={now}
                   sim={simById.get(room.roomId)}
-                  showSim={Boolean(data.sim)}
+                  showSim={data.simulationEnabled || Boolean(data.sim)}
+                  simulationEnabled={data.simulationEnabled}
+                  roomSimOn={data.simulationEnabled && !excludedRooms.has(room.roomId)}
+                  onToggleRoomSim={toggleRoomSim}
                   pending={pending}
                   onOverride={override}
                 />
@@ -149,6 +193,9 @@ function AdminRow({
   now,
   sim,
   showSim,
+  simulationEnabled,
+  roomSimOn,
+  onToggleRoomSim,
   pending,
   onOverride,
 }: {
@@ -156,6 +203,9 @@ function AdminRow({
   now: number;
   sim?: { mode: "script" | "manual" | "idle"; note?: string; occupied: boolean };
   showSim: boolean;
+  simulationEnabled: boolean;
+  roomSimOn: boolean;
+  onToggleRoomSim: (roomId: string, enabled: boolean) => void;
   pending: boolean;
   onOverride: (roomId: string, occupied: boolean | null) => void;
 }) {
@@ -200,31 +250,48 @@ function AdminRow({
       </td>
       {showSim ? (
         <td className="px-3 py-2">
-          <div className="flex items-center gap-1">
-            {(
-              [
-                ["In", true],
-                ["Out", false],
-                ["Auto", null],
-              ] as const
-            ).map(([label, value]) => {
-              const active = value === null ? sim?.mode !== "manual" : sim?.mode === "manual" && sim.occupied === value;
-              return (
-                <button
-                  key={label}
-                  type="button"
-                  disabled={pending}
-                  onClick={() => onOverride(room.roomId, value)}
-                  className={cn(
-                    "rounded-md px-2 py-1 text-[11px] font-medium",
-                    active ? "bg-ink text-white" : "bg-subtle text-ink-secondary hover:bg-line",
-                  )}
-                >
-                  {label}
-                </button>
-              );
-            })}
-          </div>
+          {simulationEnabled ? (
+            <button
+              type="button"
+              disabled={pending}
+              onClick={() => onToggleRoomSim(room.roomId, !roomSimOn)}
+              aria-pressed={roomSimOn}
+              title={roomSimOn ? "Simulated — click to use this room's real sensor" : "Using real sensor — click to simulate"}
+              className={cn(
+                "rounded-md px-2 py-1 text-[11px] font-medium",
+                roomSimOn ? "bg-ink text-white" : "border border-line bg-white text-ink-secondary hover:bg-canvas",
+              )}
+            >
+              {roomSimOn ? "Simulated" : "Real sensor"}
+            </button>
+          ) : null}
+          {sim ? (
+            <div className="mt-1 flex items-center gap-1">
+              {(
+                [
+                  ["In", true],
+                  ["Out", false],
+                  ["Auto", null],
+                ] as const
+              ).map(([label, value]) => {
+                const active = value === null ? sim?.mode !== "manual" : sim?.mode === "manual" && sim.occupied === value;
+                return (
+                  <button
+                    key={label}
+                    type="button"
+                    disabled={pending}
+                    onClick={() => onOverride(room.roomId, value)}
+                    className={cn(
+                      "rounded-md px-2 py-1 text-[11px] font-medium",
+                      active ? "bg-ink text-white" : "bg-subtle text-ink-secondary hover:bg-line",
+                    )}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+          ) : null}
           {sim?.note && sim.mode === "script" ? <p className="mt-1 text-[10px] text-ink-muted">{sim.note}</p> : null}
         </td>
       ) : null}

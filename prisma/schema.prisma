@@ -96,6 +96,13 @@ model Room {
   series    BookingSeries[]
 }
 
+// Small key/value store for runtime settings that must be shared across
+// serverless instances (e.g. the admin "simulate sensors" demo toggle).
+model AppSetting {
+  key   String @id
+  value String
+}
+
 // Latest occupancy signal per room, persisted so it is shared across serverless
 // instances (an in-memory store only works on a single long-running server).
 // One row per room; the occupancy source upserts it, the floor view reads it.

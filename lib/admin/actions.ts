@@ -4,6 +4,7 @@ import { refresh } from "next/cache";
 import { z } from "zod";
 
 import { fail, ok, type ActionResult } from "@/lib/action-result";
+import { setSimRoomEnabled, setSimulationEnabled } from "@/lib/app-settings";
 import { getSessionUser, type SessionUser } from "@/lib/auth/session";
 import { reclaimGhostBooking } from "@/lib/booking/booking-service";
 import { db } from "@/lib/db";
@@ -117,4 +118,30 @@ export async function restartDemoAction(): Promise<ActionResult> {
   sim.restartScenario();
   refresh();
   return ok(undefined, "Demo scenario restarted.");
+}
+
+/**
+ * Turn the server-side sensor simulation on or off (works on serverless, unlike
+ * the in-memory simulator above). On: the whole floor reports simulated
+ * occupancy and the demo bookings are (re)seeded so the ghost / auto-check-in
+ * rooms have bookings. Off: only a real board's signals are shown.
+ */
+export async function setSimulationAction(enabled: unknown): Promise<ActionResult<{ enabled: boolean }>> {
+  if (!(await admin())) return fail(FORBIDDEN);
+  const parsed = z.boolean().safeParse(enabled);
+  if (!parsed.success) return fail("Invalid value.");
+  await setSimulationEnabled(parsed.data);
+  if (parsed.data) await resetDemoBookings();
+  refresh();
+  return ok({ enabled: parsed.data }, parsed.data ? "Sensor simulation on." : "Sensor simulation off.");
+}
+
+/** Turn the simulation on/off for a single room (to test a real board on just that room). */
+export async function setSimRoomAction(input: unknown): Promise<ActionResult<{ roomId: string; enabled: boolean }>> {
+  if (!(await admin())) return fail(FORBIDDEN);
+  const parsed = z.object({ roomId: roomIdSchema, enabled: z.boolean() }).safeParse(input);
+  if (!parsed.success) return fail("Invalid room.");
+  await setSimRoomEnabled(parsed.data.roomId, parsed.data.enabled);
+  refresh();
+  return ok(parsed.data, parsed.data.enabled ? `${parsed.data.roomId} simulated.` : `${parsed.data.roomId} using real sensor.`);
 }

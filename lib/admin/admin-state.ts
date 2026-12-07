@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { AdminState, AdminStats } from "@/lib/admin/admin-types";
+import { getSimExcludedRooms, isSimulationEnabled } from "@/lib/app-settings";
 import { appConfig } from "@/lib/config";
 import { db } from "@/lib/db";
 import { getSimulator } from "@/lib/occupancy/source";
@@ -34,9 +35,11 @@ async function computeStats(now: Date, statuses: LiveRoomStatus[]): Promise<Admi
 
 export async function getAdminState(): Promise<AdminState> {
   const now = new Date();
-  const [statuses, rooms] = await Promise.all([
+  const [statuses, rooms, simulationEnabled, simExcludedRooms] = await Promise.all([
     computeRoomStatuses({ now }),
     db.room.findMany({ select: { id: true, name: true, floor: true, capacity: true } }),
+    isSimulationEnabled(),
+    getSimExcludedRooms(),
   ]);
   const roomById = new Map(rooms.map((r) => [r.id, r]));
 
@@ -44,6 +47,8 @@ export async function getAdminState(): Promise<AdminState> {
     now: now.toISOString(),
     occupancySource: appConfig.occupancySource,
     ghostAfterMinutes: appConfig.ghostAfterMinutes,
+    simulationEnabled,
+    simExcludedRooms,
     rooms: statuses.map((s) => {
       const room = roomById.get(s.roomId);
       return { ...s, name: room?.name ?? s.roomId, floor: room?.floor ?? "", capacity: room?.capacity ?? 0 };

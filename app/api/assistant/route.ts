@@ -5,6 +5,21 @@ import { AssistantUnavailableError, runAssistant } from "@/lib/assistant/chat";
 import { executeConfirmedAction } from "@/lib/assistant/tools";
 import { assistantRequestSchema, type AssistantResponse } from "@/lib/assistant/types";
 import { getSessionUser } from "@/lib/auth/session";
+import { globalSingleton } from "@/lib/global-singleton";
+
+// Best-effort per-user rate limit (per serverless instance). Keeps one user from
+// hammering the model; the message size is already capped by the request schema.
+const RATE_WINDOW_MS = 60_000;
+const RATE_MAX = 20;
+const recentHits = globalSingleton("__assistant_rate", () => new Map<string, number[]>());
+
+function rateLimited(userId: string): boolean {
+  const now = Date.now();
+  const hits = (recentHits.get(userId) ?? []).filter((t) => now - t < RATE_WINDOW_MS);
+  hits.push(now);
+  recentHits.set(userId, hits);
+  return hits.length > RATE_MAX;
+}
 
 function validTimeZone(tz: string | undefined): string {
   if (!tz) return "UTC";
@@ -23,6 +38,7 @@ function json(body: AssistantResponse, status = 200) {
 export async function POST(request: Request) {
   const user = await getSessionUser();
   if (!user) return json({ ok: false, error: "Please sign in again." }, 401);
+  if (rateLimited(user.id)) return json({ ok: false, error: "You're sending messages very fast — give me a few seconds." }, 429);
 
   let raw: unknown;
   try {

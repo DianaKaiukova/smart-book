@@ -35,7 +35,7 @@ function sameDay(a: Date, b: Date): boolean {
 const SOURCE_STYLE: Record<CalendarEvent["source"], string> = {
   class: "border-accent/40 bg-accent/10 text-ink",
   meeting: "border-success/40 bg-success-soft text-ink",
-  study: "border-amber-400/50 bg-amber-100/70 text-ink",
+  study: "border-warning/40 bg-warning-soft text-ink",
   booking: "border-line bg-canvas text-ink",
 };
 
@@ -96,9 +96,9 @@ export function CalendarView({ events }: { events: CalendarEvent[] }) {
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <h2 className="text-base font-semibold text-ink">{monthLabel}</h2>
-        <div className="flex flex-wrap items-center justify-end gap-1">
+        <div className="flex items-center gap-1 sm:justify-end">
           <button
             type="button"
             onClick={() => {
@@ -149,7 +149,7 @@ export function CalendarView({ events }: { events: CalendarEvent[] }) {
           const sample = samples[i];
           const dayEvents = sample ? [sample] : byDay[i];
           return (
-            <div key={i} className="flex min-h-40 flex-col gap-1.5 rounded-xl border border-line bg-white p-2">
+            <div key={i} className="flex min-h-28 flex-col gap-1.5 rounded-lg border border-line bg-white p-2 sm:min-h-40">
               <div className={cn("flex items-baseline gap-1.5 px-1", isToday && "text-accent")}>
                 <span className="text-xs font-semibold uppercase">{WEEKDAYS[i]}</span>
                 <span className={cn("text-sm font-semibold", isToday ? "text-accent" : "text-ink")}>
@@ -186,7 +186,7 @@ export function CalendarView({ events }: { events: CalendarEvent[] }) {
           <span className="size-3 rounded border border-success/40 bg-success-soft" /> Meeting
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="size-3 rounded border border-amber-400/50 bg-amber-100/70" /> Study
+          <span className="size-3 rounded border border-warning/40 bg-warning-soft" /> Study
         </span>
         <span className="flex items-center gap-1.5">
           <span className="size-3 rounded border border-line bg-canvas" /> Booking

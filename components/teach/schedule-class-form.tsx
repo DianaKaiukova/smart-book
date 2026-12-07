@@ -49,7 +49,7 @@ export function ScheduleClassForm({
   }
 
   return (
-    <form action={submit} className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-4">
+    <form action={submit} className="flex flex-col gap-3 rounded-lg border border-line bg-white p-4">
       <h2 className="text-sm font-semibold text-ink">Add a weekly session</h2>
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="text-xs text-ink-muted">

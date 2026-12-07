@@ -78,14 +78,14 @@ export function AdminDashboard({ initial, pollIntervalMs }: { initial: AdminStat
     <div className="flex flex-col gap-6">
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         {cards.map((c) => (
-          <div key={c.label} className="rounded-2xl border border-line bg-white p-4">
+          <div key={c.label} className="rounded-lg border border-line bg-white p-4">
             <p className="text-xs text-ink-muted">{c.label}</p>
             <p className="mt-1 text-2xl font-semibold tabular-nums text-ink">{c.value}</p>
           </div>
         ))}
       </div>
 
-      <section className="flex flex-col gap-3 rounded-2xl border border-accent-soft bg-accent-soft/50 p-4">
+      <section className="flex flex-col gap-3 rounded-lg border border-accent-soft bg-accent-soft/50 p-4">
         <h2 className="flex items-center gap-2 font-semibold text-accent-hover">
           <Ghost className="size-5" aria-hidden /> Ghost bookings ({ghosts.length})
         </h2>
@@ -96,7 +96,7 @@ export function AdminDashboard({ initial, pollIntervalMs }: { initial: AdminStat
         ) : (
           <ul className="flex flex-col gap-2">
             {ghosts.map((room) => (
-              <li key={room.roomId} className="flex flex-wrap items-center gap-3 rounded-xl bg-white p-3 text-sm">
+              <li key={room.roomId} className="flex flex-wrap items-center gap-3 rounded-lg bg-white p-3 text-sm">
                 <span className="font-mono font-semibold">{room.roomId}</span>
                 <span className="flex-1">
                   {room.activeBooking?.holderName} · {room.activeBooking ? formatRange(room.activeBooking.start, room.activeBooking.end) : null}
@@ -154,7 +154,7 @@ export function AdminDashboard({ initial, pollIntervalMs }: { initial: AdminStat
             ) : null}
           </div>
         </div>
-        <div className="overflow-x-auto rounded-2xl border border-line bg-white">
+        <div className="overflow-x-auto rounded-lg border border-line bg-white">
           <table className="w-full min-w-[760px] text-left text-sm">
             <thead className="bg-canvas text-xs uppercase text-ink-muted">
               <tr>

@@ -85,7 +85,7 @@ export const ToastNotificationBanner = forwardRef<
         data-slot="toast-notification-banner"
         data-phase={phase}
         className={cn(
-          "inline-flex max-w-80 items-center gap-2.5 rounded-xl border border-line/80 bg-white/95 px-3 py-2.5 font-sans backdrop-blur-xl",
+          "inline-flex max-w-80 items-center gap-2.5 rounded-lg border border-line bg-surface px-3 py-2.5 font-sans shadow-(--shadow-md)",
           "shadow-[0_4px_24px_-2px_rgba(0,0,0,0.10),0_0_0_1px_rgba(0,0,0,0.02)]",
           "translate-y-0 opacity-100 starting:translate-y-3 starting:opacity-0",
           "transition-all duration-340 ease-[cubic-bezier(0.25,0.46,0.45,0.94)]",

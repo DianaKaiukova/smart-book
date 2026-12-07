@@ -14,13 +14,13 @@ export function AssistantDock() {
   return (
     <>
       {!error && data.message && (
-        <aside role="status" className={`fixed z-50 right-3 max-w-xs rounded-lg bg-white p-3 text-sm text-ink shadow-lg ${open ? "top-16" : "bottom-20"}`}>
+        <aside role="status" className={`fixed z-50 right-3 max-w-xs rounded-lg border border-line bg-surface p-3 text-sm text-ink shadow-(--shadow-md) ${open ? "top-16" : "bottom-20"}`}>
           <strong>SmartBookBot</strong><p>{data.message}</p>
         </aside>
       )}
       {open ? (
         <div className="fixed inset-x-2 bottom-2 z-40 flex h-[min(600px,80vh)] sm:inset-x-auto sm:right-4 sm:bottom-4 sm:w-96">
-          <ChatPanel className="flex-1 shadow-2xl" onClose={() => setOpen(false)} />
+          <ChatPanel className="flex-1 shadow-(--shadow-md)" onClose={() => setOpen(false)} />
         </div>
       ) : (
         <button

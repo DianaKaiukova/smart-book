@@ -16,7 +16,7 @@ export default function RoomPage({ params }: PageProps<"/rooms/[id]">) {
       <Link href="/" className="flex items-center gap-1 self-start text-sm text-ink-muted hover:text-ink">
         <ArrowLeft className="size-4" aria-hidden /> All rooms
       </Link>
-      <Suspense fallback={<div className="h-96 animate-pulse rounded-2xl bg-subtle" />}>
+      <Suspense fallback={<div className="h-96 animate-pulse rounded-lg bg-subtle" />}>
         <RoomContent params={params} />
       </Suspense>
     </div>

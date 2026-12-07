@@ -80,7 +80,7 @@ export function NewMeetingForm({ rooms }: { rooms: { id: string; name: string }[
           />
           <form
             action={submit}
-            className="absolute right-0 top-full z-20 mt-2 flex w-[min(92vw,420px)] flex-col gap-3 rounded-2xl border border-line bg-white p-4 shadow-(--shadow-md)"
+            className="absolute right-0 top-full z-20 mt-2 flex w-[min(92vw,420px)] flex-col gap-3 rounded-lg border border-line bg-white p-4 shadow-(--shadow-md)"
           >
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-semibold text-ink">New meeting</h2>

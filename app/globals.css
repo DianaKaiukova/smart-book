@@ -1,82 +1,99 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-dm-sans);
+  --font-mono: var(--font-plex-mono);
 
-  /* SmartBook palette: #0D1B2A #1B263B #415A77 #778D7A #D4C4A8 #F4F1DE.
-     Extra shades below are tints/shades of those six, used where contrast needs it. */
-  --color-canvas: #f4f1de;
-  --color-surface: #fbfaf3;
-  --color-line: #e3d9c4;
-  --color-subtle: #ebe5cf;
-  --color-ink: #0d1b2a;
-  --color-ink-secondary: #415a77;
-  --color-ink-muted: #6f7f8f;
+  /* SmartBook palette — warm ivory paper, navy ink, restrained institutional accents. */
+  --color-canvas: #f2efe6;
+  --color-surface: #fcfbf7;
+  --color-line: #e5dece;
+  --color-line-strong: #d7cdb8;
+  --color-subtle: #ece7d9;
+  --color-ink: #121c29;
+  --color-ink-secondary: #44546a;
+  --color-ink-muted: #8a8373;
   --color-accent: #1b263b;
   --color-accent-hover: #0d1b2a;
-  --color-accent-soft: #dfe4ea;
+  --color-accent-soft: #e5e8ed;
   --color-slate: #415a77;
   --color-sand: #d4c4a8;
-  --color-success: #5e7561;
-  --color-success-soft: #e3e9df;
-  --color-warning: #8f744c;
-  --color-warning-soft: #efe6d4;
+  --color-success: #3f7a56;
+  --color-success-soft: #e7efe8;
+  --color-warning: #9a7636;
+  --color-warning-soft: #f2e9d6;
   --color-danger: #9e4a3f;
   --color-danger-soft: #f3e3dc;
 
-  /* Room status: free = sage, ghost = sand, booked = muted, in use = slate, occupied = navy */
-  --color-status-free: #778d7a;
-  --color-status-ghost: var(--color-sand);
-  --color-status-busy: var(--color-ink-muted);
-  --color-status-inuse: var(--color-slate);
-  --color-status-occ: var(--color-accent);
+  /* Five differentiated room states (dot / text / soft fill). */
+  --color-state-free: #3f7a56;
+  --color-state-free-soft: #e7efe8;
+  --color-state-booked: #5a6b82;
+  --color-state-booked-soft: #e8eaef;
+  --color-state-inuse: #1b263b;
+  --color-state-inuse-soft: #e3e6eb;
+  --color-state-occupied: #a35a3f;
+  --color-state-occupied-soft: #f2e4de;
+  --color-state-ghost: #9a7636;
+  --color-state-ghost-soft: #f2e9d6;
+  --color-state-off: #8a8373;
+  --color-state-off-soft: #edeae1;
+
+  /* Back-compat aliases used by a few components. */
+  --color-status-free: var(--color-state-free);
+  --color-status-ghost: var(--color-state-ghost);
+  --color-status-busy: var(--color-state-booked);
+  --color-status-inuse: var(--color-state-inuse);
+  --color-status-occ: var(--color-state-occupied);
 }
 
 :root {
   color-scheme: light;
 
-  --radius: 10px;
-  --shadow-sm: 0 1px 2px rgba(13, 27, 42, 0.06);
-  --shadow-md: 0 4px 12px rgba(13, 27, 42, 0.1);
+  --radius-sm: 6px;
+  --radius: 8px;
+  --radius-lg: 14px;
+  --shadow-sm: 0 1px 2px rgba(18, 28, 41, 0.05);
+  --shadow-md: 0 2px 10px rgba(18, 28, 41, 0.07);
 }
 
 body {
-  @apply bg-canvas font-sans text-ink;
+  @apply bg-canvas font-sans text-ink antialiased;
+  font-feature-settings: "cv05", "ss01";
+}
+
+::selection {
+  background: var(--color-accent);
+  color: #fff;
 }
 
 @layer components {
+  /* Restrained card: thin border, subtle radius, no shadow at rest; a quiet lift on hover. */
   .room-card {
     position: relative;
     display: flex;
     flex-direction: column;
-    padding: 12px 14px 14px;
     background: var(--color-surface);
     border: 1px solid var(--color-line);
-    border-top-width: 4px;
     border-radius: var(--radius);
-    box-shadow: var(--shadow-sm);
-    cursor: pointer;
     transition:
-      box-shadow 0.2s ease-out,
-      transform 0.2s ease-out;
-    /* backwards (not both) so the finished animation doesn't override the hover transform */
-    animation: card-enter 0.3s ease-out backwards;
+      border-color 0.15s ease,
+      box-shadow 0.15s ease;
   }
 
   .room-card:hover,
   .room-card:focus-within {
-    box-shadow: var(--shadow-md);
-    transform: translateY(-2px);
+    border-color: var(--color-line-strong);
+    box-shadow: var(--shadow-sm);
   }
 
   .live-dot {
     position: relative;
     display: inline-block;
-    width: 8px;
-    height: 8px;
+    width: 7px;
+    height: 7px;
     border-radius: 9999px;
-    background: var(--color-status-free);
+    background: var(--color-state-free);
   }
 
   .live-dot::after {
@@ -85,24 +102,13 @@ body {
     inset: 0;
     border-radius: inherit;
     background: inherit;
-    animation: live-pulse 2s ease-out infinite;
-  }
-}
-
-@keyframes card-enter {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
+    animation: live-pulse 2.4s ease-out infinite;
   }
 }
 
 @keyframes live-pulse {
   from {
-    opacity: 0.5;
+    opacity: 0.45;
     transform: scale(1);
   }
   to {
@@ -112,13 +118,7 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .room-card,
   .live-dot::after {
     animation: none;
-  }
-
-  .room-card:hover,
-  .room-card:focus-within {
-    transform: none;
   }
 }

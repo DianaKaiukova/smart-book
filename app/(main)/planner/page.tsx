@@ -25,7 +25,7 @@ export default function PlannerPage() {
           Add your deadlines — SmartBook finds the gaps around your classes and books spaced focus blocks.
         </p>
       </div>
-      <Suspense fallback={<div className="h-48 animate-pulse rounded-2xl bg-subtle" />}>
+      <Suspense fallback={<div className="h-48 animate-pulse rounded-lg bg-subtle" />}>
         <PlannerContent />
       </Suspense>
     </div>
@@ -50,7 +50,7 @@ async function PlannerContent() {
           {deadlines.map((d) => (
             <li
               key={d.id}
-              className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-white px-4 py-3"
+              className="flex items-center justify-between gap-3 rounded-lg border border-line bg-white px-4 py-3"
             >
               <div className="flex flex-col gap-0.5">
                 <span className="text-[15px] font-semibold text-ink">
@@ -73,7 +73,7 @@ async function PlannerContent() {
           ))}
         </ul>
       ) : (
-        <p className="rounded-2xl border border-dashed border-line p-8 text-center text-sm text-ink-muted">
+        <p className="rounded-lg border border-dashed border-line p-8 text-center text-sm text-ink-muted">
           No deadlines yet. Add one, then generate a plan.
         </p>
       )}

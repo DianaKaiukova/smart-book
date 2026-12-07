@@ -180,7 +180,7 @@ export function ChatPanel({ className, onClose }: { className?: string; onClose?
   }
 
   return (
-    <div className={cn("flex min-h-0 flex-col overflow-hidden rounded-2xl border border-line bg-white", className)}>
+    <div className={cn("flex min-h-0 flex-col overflow-hidden rounded-lg border border-line bg-white", className)}>
       <div className="flex items-center gap-2 border-b border-line px-4 py-3">
         <span className="flex size-7 items-center justify-center rounded-lg bg-accent text-white">
           <Bot className="size-4" aria-hidden />
@@ -230,7 +230,7 @@ export function ChatPanel({ className, onClose }: { className?: string; onClose?
             <div key={index} className={cn("flex flex-col gap-2", entry.role === "user" ? "items-end" : "items-start")}>
               <div
                 className={cn(
-                  "max-w-[85%] rounded-2xl px-3 py-2 text-sm",
+                  "max-w-[85%] rounded-lg px-3 py-2 text-sm",
                   entry.role === "user" && "whitespace-pre-wrap bg-accent text-white",
                   isAssistant && !entry.error && "bg-subtle text-ink",
                   entry.error && "border border-danger-soft bg-danger-soft text-danger",

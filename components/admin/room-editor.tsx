@@ -38,7 +38,7 @@ function RoomForm({ mode, room }: { mode: "create" | "edit"; room?: RoomView }) 
   return (
     <form
       action={action}
-      className="grid grid-cols-2 items-end gap-2 rounded-xl border border-line bg-white p-3 sm:grid-cols-[110px_1fr_80px_80px_1fr_auto]"
+      className="grid grid-cols-2 items-end gap-2 rounded-lg border border-line bg-white p-3 sm:grid-cols-[110px_1fr_80px_80px_1fr_auto]"
     >
       <label className="flex flex-col gap-1 text-xs text-ink-muted">
         Id

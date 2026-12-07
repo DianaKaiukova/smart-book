@@ -76,7 +76,7 @@ export function RoomDetail({
 
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_380px]">
-      <section className="flex flex-col gap-4 rounded-2xl border border-line bg-white p-5">
+      <section className="flex flex-col gap-4 rounded-lg border border-line bg-white p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <p className="font-mono text-sm text-ink-muted">{room.id} · {room.floor}</p>
@@ -181,7 +181,7 @@ export function RoomDetail({
       </section>
 
       <aside className="flex flex-col gap-4">
-        <section className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-5">
+        <section className="flex flex-col gap-3 rounded-lg border border-line bg-white p-5">
           <h2 className="flex items-center gap-2 font-semibold text-ink">
             <Zap className="size-4 text-warning" aria-hidden /> Book now
           </h2>
@@ -215,7 +215,7 @@ export function RoomDetail({
           )}
         </section>
 
-        <section className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-5">
+        <section className="flex flex-col gap-3 rounded-lg border border-line bg-white p-5">
           <h2 className="flex items-center gap-2 font-semibold text-ink">
             <CalendarPlus className="size-4 text-accent" aria-hidden /> Book a slot
           </h2>

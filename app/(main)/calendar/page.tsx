@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Calendar" };
 export default function CalendarPage() {
   return (
     <div className="flex flex-col gap-5">
-      <Suspense fallback={<div className="h-96 animate-pulse rounded-2xl bg-subtle" />}>
+      <Suspense fallback={<div className="h-96 animate-pulse rounded-lg bg-subtle" />}>
         <CalendarContent />
       </Suspense>
     </div>

@@ -1,11 +1,12 @@
 "use client";
 
-import { DoorOpen, Menu, X } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 
+import { BrandMark } from "@/components/layout/brand-mark";
 import { isActiveLink, navLinksFor } from "@/components/layout/nav-links";
 import type { AppRole } from "@/lib/auth/roles";
 import { cn } from "@/lib/cn";
@@ -53,9 +54,7 @@ export function MobileNav({ role, userName }: { role: AppRole; userName: string 
       >
         <div className="flex h-14 items-center justify-between px-4">
           <Link href="/" onClick={close} className="flex items-center gap-2 text-base font-semibold">
-            <span className="flex size-8 items-center justify-center rounded-lg bg-white text-accent">
-              <DoorOpen className="size-[18px]" aria-hidden />
-            </span>
+            <BrandMark tone="dark" />
             SmartBook
           </Link>
           <button

@@ -11,6 +11,36 @@ import { appConfig } from "@/lib/config";
 
 const MAX_TOOL_ROUNDS = 6;
 
+// Friendly progress line shown while a tool runs (so the user isn't staring at a spinner).
+const TOOL_STATUS: Record<string, string> = {
+  find_free_room: "Searching for rooms…",
+  get_floor_status: "Checking the floor…",
+  check_availability: "Checking availability…",
+  explain_room: "Reading the sensor data…",
+  class_gap_room: "Finding gaps between your classes…",
+  my_bookings: "Looking up your bookings…",
+  my_courses: "Looking up your courses…",
+  list_deadlines: "Checking your deadlines…",
+  report_ghost_bookings: "Finding ghost bookings…",
+  check_in: "Checking you in…",
+  add_deadline: "Adding the deadline…",
+  delete_deadline: "Removing the deadline…",
+  book_room: "Preparing your booking…",
+  cancel_booking: "Preparing the cancellation…",
+  create_meeting: "Setting up your meeting…",
+  schedule_class: "Scheduling the class…",
+  create_course: "Creating the course…",
+  add_students: "Updating the roster…",
+  generate_study_plan: "Building your study plan…",
+  clear_study_plan: "Clearing study blocks…",
+  reclaim_ghost: "Reclaiming the room…",
+};
+
+function statusForTools(names: string[]): string {
+  for (const name of names) if (TOOL_STATUS[name]) return TOOL_STATUS[name];
+  return "Working on it…";
+}
+
 let client: OpenAI | undefined;
 function getClient(): OpenAI | undefined {
   if (!process.env.OPENAI_API_KEY) return undefined;
@@ -47,6 +77,7 @@ function systemPrompt(ctx: ToolContext): string {
     `Writes that create or cancel bookings, meetings, classes, courses, rosters or study plans only PROPOSE: the app shows a Confirm button, so never say they are done until the user confirms and the tool reports success. Adding or removing a deadline and checking in happen immediately.`,
     `Pass times as ISO 8601 with the user's UTC offset. Omit start to book "now".`,
     `Keep replies short and friendly, use local times like 14:30, and mention noise level when the user cares about quiet.`,
+    `When you offer options, list each room's id (like N.1.45) so the user can tap it or say "the first one". Light Markdown (**bold**, "- " bullet lists) renders in the chat.`,
   ]
     .filter(Boolean)
     .join("\n");
@@ -55,6 +86,7 @@ function systemPrompt(ctx: ToolContext): string {
 export async function runAssistant(
   history: ChatMessage[],
   ctx: ToolContext,
+  onStatus?: (text: string) => void,
 ): Promise<{ reply: string; pendingAction?: PendingAction }> {
   const openai = getClient();
   if (!openai) throw new AssistantUnavailableError("SmartBookBot is not configured: add OPENAI_API_KEY to .env and restart.");
@@ -65,6 +97,7 @@ export async function runAssistant(
   ];
   const tools = toolDefinitions(ctx.user.role);
   let pendingAction: PendingAction | undefined;
+  onStatus?.("Thinking…");
 
   for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
     const completion = await openai.chat.completions.create({
@@ -82,6 +115,7 @@ export async function runAssistant(
       return { reply: message.content?.trim() || "Sorry, I have no answer to that.", pendingAction };
     }
 
+    onStatus?.(statusForTools(toolCalls.map((c) => c.function.name)));
     messages.push({ role: "assistant", content: message.content ?? null, tool_calls: toolCalls });
     for (const call of toolCalls) {
       const isWrite = isProposeTool(call.function.name);

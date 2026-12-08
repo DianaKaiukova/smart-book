@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Door display" };
 /** Public kiosk shown on the tablet/board next to the room door. */
 export default function DoorPage({ params }: PageProps<"/door/[id]">) {
   return (
-    <main className="flex min-h-dvh flex-1 bg-ink text-white">
+    <main className="flex min-h-dvh flex-1 bg-[#121c29] text-white">
       <Suspense fallback={<div className="flex-1" />}>
         <DoorContent params={params} />
       </Suspense>

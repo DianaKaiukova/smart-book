@@ -41,7 +41,7 @@ async function TeachContent() {
             <li key={c.id}>
               <Link
                 href={`/teach/${c.id}`}
-                className="flex h-full flex-col gap-2 rounded-lg border border-line bg-white p-4 transition-colors hover:border-accent"
+                className="flex h-full flex-col gap-2 rounded-lg border border-line bg-surface p-4 transition-colors hover:border-accent"
               >
                 <div className="flex items-baseline justify-between gap-2">
                   <span className="font-mono text-sm text-ink-muted">{c.code}</span>

@@ -9,7 +9,7 @@ import { bookSlotAction } from "@/lib/booking/actions";
 import { createMeetingAction } from "@/lib/courses/actions";
 import { fromLocalInputs, toDateInputValue } from "@/lib/format";
 
-const INPUT = "w-full rounded-lg border border-line bg-white px-3 py-2 text-sm outline-none focus:border-accent";
+const INPUT = "w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-accent";
 
 function toMinutes(value: string): number {
   const [hour, minute] = value.split(":").map(Number);
@@ -80,7 +80,7 @@ export function NewMeetingForm({ rooms }: { rooms: { id: string; name: string }[
           />
           <form
             action={submit}
-            className="absolute right-0 top-full z-20 mt-2 flex w-[min(92vw,420px)] flex-col gap-3 rounded-lg border border-line bg-white p-4 shadow-(--shadow-md)"
+            className="absolute right-0 top-full z-20 mt-2 flex w-[min(92vw,420px)] flex-col gap-3 rounded-lg border border-line bg-surface p-4 shadow-(--shadow-md)"
           >
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-semibold text-ink">New meeting</h2>

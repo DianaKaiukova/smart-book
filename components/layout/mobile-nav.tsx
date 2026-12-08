@@ -39,7 +39,7 @@ export function MobileNav({ role, userName }: { role: AppRole; userName: string 
         aria-hidden
         onClick={close}
         className={cn(
-          "fixed inset-0 z-[60] bg-ink/40 transition-opacity duration-200",
+          "fixed inset-0 z-[60] bg-black/40 transition-opacity duration-200",
           open ? "opacity-100" : "pointer-events-none opacity-0",
         )}
       />

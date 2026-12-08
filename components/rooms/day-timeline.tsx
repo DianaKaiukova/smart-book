@@ -48,7 +48,7 @@ export function DayTimeline({
             className={cn(
               "rounded-md border px-1 py-1.5 text-center text-[11px] tabular-nums transition-colors",
               cell.isSelected && "border-accent bg-accent text-white",
-              !cell.isSelected && cell.hit?.isMine && "border-accent-soft bg-accent-soft text-accent-hover",
+              !cell.isSelected && cell.hit?.isMine && "border-accent-soft bg-accent-soft text-link",
               !cell.isSelected && cell.hit && !cell.hit.isMine && "border-line bg-line text-ink-muted line-through",
               !cell.isSelected && !cell.hit && cell.past && "border-transparent bg-canvas text-ink-muted",
               !cell.isSelected && !cell.hit && !cell.past && "border-success-soft bg-success-soft text-success hover:border-success",

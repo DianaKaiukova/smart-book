@@ -1,60 +1,149 @@
 @import "tailwindcss";
 
+/*
+  Theme is driven by raw CSS variables defined in :root (light) and .dark.
+  @theme inline maps Tailwind's --color-* to those raw vars, so the generated
+  utilities resolve to var(--raw) — which means flipping the raw vars under
+  .dark re-themes every utility AND every var()-based rule in one place.
+*/
 @theme inline {
   --font-sans: var(--font-dm-sans);
   --font-mono: var(--font-plex-mono);
 
-  /* SmartBook palette — warm ivory paper, navy ink, restrained institutional accents. */
-  --color-canvas: #f2efe6;
-  --color-surface: #fcfbf7;
-  --color-line: #e5dece;
-  --color-line-strong: #d7cdb8;
-  --color-subtle: #ece7d9;
-  --color-ink: #121c29;
-  --color-ink-secondary: #44546a;
-  --color-ink-muted: #8a8373;
-  --color-accent: #1b263b;
-  --color-accent-hover: #0d1b2a;
-  --color-accent-soft: #e5e8ed;
-  --color-slate: #415a77;
-  --color-sand: #d4c4a8;
-  --color-success: #3f7a56;
-  --color-success-soft: #e7efe8;
-  --color-warning: #9a7636;
-  --color-warning-soft: #f2e9d6;
-  --color-danger: #9e4a3f;
-  --color-danger-soft: #f3e3dc;
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-subtle: var(--subtle);
+  --color-ink: var(--ink);
+  --color-ink-secondary: var(--ink-secondary);
+  --color-ink-muted: var(--ink-muted);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
+  --color-link: var(--link);
+  --color-slate: var(--slate);
+  --color-sand: var(--sand);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
 
   /* Five differentiated room states (dot / text / soft fill). */
-  --color-state-free: #3f7a56;
-  --color-state-free-soft: #e7efe8;
-  --color-state-booked: #5a6b82;
-  --color-state-booked-soft: #e8eaef;
-  --color-state-inuse: #1b263b;
-  --color-state-inuse-soft: #e3e6eb;
-  --color-state-occupied: #a35a3f;
-  --color-state-occupied-soft: #f2e4de;
-  --color-state-ghost: #9a7636;
-  --color-state-ghost-soft: #f2e9d6;
-  --color-state-off: #8a8373;
-  --color-state-off-soft: #edeae1;
+  --color-state-free: var(--state-free);
+  --color-state-free-soft: var(--state-free-soft);
+  --color-state-booked: var(--state-booked);
+  --color-state-booked-soft: var(--state-booked-soft);
+  --color-state-inuse: var(--state-inuse);
+  --color-state-inuse-soft: var(--state-inuse-soft);
+  --color-state-occupied: var(--state-occupied);
+  --color-state-occupied-soft: var(--state-occupied-soft);
+  --color-state-ghost: var(--state-ghost);
+  --color-state-ghost-soft: var(--state-ghost-soft);
+  --color-state-off: var(--state-off);
+  --color-state-off-soft: var(--state-off-soft);
 
   /* Back-compat aliases used by a few components. */
-  --color-status-free: var(--color-state-free);
-  --color-status-ghost: var(--color-state-ghost);
-  --color-status-busy: var(--color-state-booked);
-  --color-status-inuse: var(--color-state-inuse);
-  --color-status-occ: var(--color-state-occupied);
+  --color-status-free: var(--state-free);
+  --color-status-ghost: var(--state-ghost);
+  --color-status-busy: var(--state-booked);
+  --color-status-inuse: var(--state-inuse);
+  --color-status-occ: var(--state-occupied);
 }
 
 :root {
   color-scheme: light;
+
+  /* SmartBook palette — warm ivory paper, navy ink, restrained institutional accents. */
+  --canvas: #f2efe6;
+  --surface: #fcfbf7;
+  --line: #e5dece;
+  --line-strong: #d7cdb8;
+  --subtle: #ece7d9;
+  --ink: #121c29;
+  --ink-secondary: #44546a;
+  --ink-muted: #8a8373;
+  --accent: #1b263b;
+  --accent-hover: #0d1b2a;
+  --accent-soft: #e5e8ed;
+  /* Foreground accent for links/active/icons — split from the accent SURFACE
+     so it can go light in dark mode without breaking buttons. */
+  --link: #1b263b;
+  --slate: #415a77;
+  --sand: #d4c4a8;
+  --success: #3f7a56;
+  --success-soft: #e7efe8;
+  --warning: #9a7636;
+  --warning-soft: #f2e9d6;
+  --danger: #9e4a3f;
+  --danger-soft: #f3e3dc;
+
+  --state-free: #3f7a56;
+  --state-free-soft: #e7efe8;
+  --state-booked: #5a6b82;
+  --state-booked-soft: #e8eaef;
+  --state-inuse: #1b263b;
+  --state-inuse-soft: #e3e6eb;
+  --state-occupied: #a35a3f;
+  --state-occupied-soft: #f2e4de;
+  --state-ghost: #9a7636;
+  --state-ghost-soft: #f2e9d6;
+  --state-off: #8a8373;
+  --state-off-soft: #edeae1;
 
   --radius-sm: 6px;
   --radius: 8px;
   --radius-lg: 14px;
   --shadow-sm: 0 1px 2px rgba(18, 28, 41, 0.05);
   --shadow-md: 0 2px 10px rgba(18, 28, 41, 0.07);
+}
+
+/*
+  Dark theme — warm-neutral navy. Only the raw vars change; every token
+  utility and var() usage follows. Literal colors (the white logo tile,
+  text-white on accent surfaces, the door kiosk) intentionally stay fixed.
+*/
+.dark {
+  color-scheme: dark;
+
+  --canvas: #0e131a;
+  --surface: #19212c;
+  --line: #2b3542;
+  --line-strong: #3b4858;
+  --subtle: #212a36;
+  --ink: #eceef2;
+  --ink-secondary: #aab4c2;
+  --ink-muted: #828d9c;
+  --accent: #253647;
+  --accent-hover: #30465c;
+  --accent-soft: #273340;
+  --link: #9ec1ef;
+  --slate: #7b93b2;
+  --sand: #b9a884;
+  --success: #5fa37a;
+  --success-soft: #18291f;
+  --warning: #c89b50;
+  --warning-soft: #2d2512;
+  --danger: #cd7567;
+  --danger-soft: #311d19;
+
+  --state-free: #5fa37a;
+  --state-free-soft: #18291f;
+  --state-booked: #8396b2;
+  --state-booked-soft: #212a37;
+  --state-inuse: #c3ccd9;
+  --state-inuse-soft: #222b37;
+  --state-occupied: #d2876b;
+  --state-occupied-soft: #32201a;
+  --state-ghost: #c89b50;
+  --state-ghost-soft: #2d2512;
+  --state-off: #8a8373;
+  --state-off-soft: #262a2f;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.45);
 }
 
 body {
@@ -65,6 +154,20 @@ body {
 ::selection {
   background: var(--color-accent);
   color: #fff;
+}
+
+@layer base {
+  /* Consistent keyboard focus ring. Elements that manage their own focus
+     (inputs use focus:border-accent + outline-none) opt out via outline-none,
+     which wins over this base rule, so this only reaches controls that lack one. */
+  :focus-visible {
+    outline: 2px solid var(--color-link);
+    outline-offset: 2px;
+  }
+  /* On the navy header/drawer a navy ring would vanish — use white there. */
+  .bg-accent :focus-visible {
+    outline-color: #ffffff;
+  }
 }
 
 @layer components {

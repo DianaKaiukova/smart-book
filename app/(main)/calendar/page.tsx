@@ -39,7 +39,7 @@ async function CalendarContent() {
           <p className="text-sm text-ink-muted">Your classes, meetings and bookings — rooms are held for each session.</p>
         </div>
         <div className="flex flex-wrap items-start gap-2">
-          <Link href="/" className="inline-flex rounded-lg border border-line bg-white px-3 py-2 text-sm font-medium hover:bg-canvas">
+          <Link href="/" className="inline-flex rounded-lg border border-line bg-surface px-3 py-2 text-sm font-medium hover:bg-canvas">
             Book a room
           </Link>
           <NewMeetingForm rooms={meetingRooms} />
@@ -47,9 +47,9 @@ async function CalendarContent() {
       </div>
       <p className="text-sm text-ink-muted">
         {isStudent(user.role) ? (
-          <>Classes appear when a teacher enrolls you. Add deadlines in the <Link href="/planner" className="font-medium text-accent underline">Study planner</Link> to generate study blocks.</>
+          <>Classes appear when a teacher enrolls you. Add deadlines in the <Link href="/planner" className="font-medium text-link underline">Study planner</Link> to generate study blocks.</>
         ) : (
-          <>Create a course and schedule its classes in <Link href="/teach" className="font-medium text-accent underline">Teach</Link>.</>
+          <>Create a course and schedule its classes in <Link href="/teach" className="font-medium text-link underline">Teach</Link>.</>
         )}
       </p>
       <CalendarView events={events} />

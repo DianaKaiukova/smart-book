@@ -110,7 +110,7 @@ export const ToastNotificationBanner = forwardRef<
           <button
             type="button"
             onClick={onAction}
-            className="shrink-0 cursor-pointer text-[13px] font-semibold text-accent transition-colors hover:text-accent-hover"
+            className="shrink-0 cursor-pointer text-[13px] font-semibold text-link transition-colors hover:text-link"
           >
             {actionLabel}
           </button>

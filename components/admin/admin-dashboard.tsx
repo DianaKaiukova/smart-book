@@ -78,7 +78,7 @@ export function AdminDashboard({ initial, pollIntervalMs }: { initial: AdminStat
     <div className="flex flex-col gap-6">
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         {cards.map((c) => (
-          <div key={c.label} className="rounded-lg border border-line bg-white p-4">
+          <div key={c.label} className="rounded-lg border border-line bg-surface p-4">
             <p className="text-xs text-ink-muted">{c.label}</p>
             <p className="mt-1 text-2xl font-semibold tabular-nums text-ink">{c.value}</p>
           </div>
@@ -86,17 +86,17 @@ export function AdminDashboard({ initial, pollIntervalMs }: { initial: AdminStat
       </div>
 
       <section className="flex flex-col gap-3 rounded-lg border border-accent-soft bg-accent-soft/50 p-4">
-        <h2 className="flex items-center gap-2 font-semibold text-accent-hover">
+        <h2 className="flex items-center gap-2 font-semibold text-link">
           <Ghost className="size-5" aria-hidden /> Ghost bookings ({ghosts.length})
         </h2>
         {ghosts.length === 0 ? (
-          <p className="text-sm text-accent-hover/70">
+          <p className="text-sm text-link/70">
             None right now. A booking becomes a ghost when its room stays empty {data.ghostAfterMinutes} min after the start.
           </p>
         ) : (
           <ul className="flex flex-col gap-2">
             {ghosts.map((room) => (
-              <li key={room.roomId} className="flex flex-wrap items-center gap-3 rounded-lg bg-white p-3 text-sm">
+              <li key={room.roomId} className="flex flex-wrap items-center gap-3 rounded-lg bg-surface p-3 text-sm">
                 <span className="font-mono font-semibold">{room.roomId}</span>
                 <span className="flex-1">
                   {room.activeBooking?.holderName} · {room.activeBooking ? formatRange(room.activeBooking.start, room.activeBooking.end) : null}
@@ -136,7 +136,7 @@ export function AdminDashboard({ initial, pollIntervalMs }: { initial: AdminStat
                 "flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors disabled:opacity-60",
                 data.simulationEnabled
                   ? "border-accent bg-accent text-white hover:bg-accent-hover"
-                  : "border-line bg-white text-ink-secondary hover:bg-canvas",
+                  : "border-line bg-surface text-ink-secondary hover:bg-canvas",
               )}
             >
               <span aria-hidden className={cn("size-2 rounded-full", data.simulationEnabled ? "bg-white" : "bg-ink-muted")} />
@@ -147,14 +147,14 @@ export function AdminDashboard({ initial, pollIntervalMs }: { initial: AdminStat
                 type="button"
                 disabled={pending}
                 onClick={restart}
-                className="flex items-center gap-1.5 rounded-lg border border-line bg-white px-3 py-1.5 text-xs font-medium hover:bg-canvas disabled:opacity-60"
+                className="flex items-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-medium hover:bg-canvas disabled:opacity-60"
               >
                 <RotateCcw className="size-3.5" aria-hidden /> Restart demo ({data.sim.secondsSinceStart}s)
               </button>
             ) : null}
           </div>
         </div>
-        <div className="overflow-x-auto rounded-lg border border-line bg-white">
+        <div className="overflow-x-auto rounded-lg border border-line bg-surface">
           <table className="w-full min-w-[760px] text-left text-sm">
             <thead className="bg-canvas text-xs uppercase text-ink-muted">
               <tr>
@@ -226,7 +226,7 @@ function AdminRow({
       </td>
       <td className="px-3 py-2 text-xs">
         {room.sensorOnline ? (
-          <span className={room.occupied ? "font-medium text-accent-hover" : "text-ink-muted"}>
+          <span className={room.occupied ? "font-medium text-link" : "text-ink-muted"}>
             {room.occupied ? `occupied${room.peopleCount ? ` · ${room.peopleCount} ppl` : ""}` : "empty"}
           </span>
         ) : null}
@@ -259,7 +259,7 @@ function AdminRow({
               title={roomSimOn ? "Simulated — click to use this room's real sensor" : "Using real sensor — click to simulate"}
               className={cn(
                 "rounded-md px-2 py-1 text-[11px] font-medium",
-                roomSimOn ? "bg-ink text-white" : "border border-line bg-white text-ink-secondary hover:bg-canvas",
+                roomSimOn ? "bg-accent text-white" : "border border-line bg-surface text-ink-secondary hover:bg-canvas",
               )}
             >
               {roomSimOn ? "Simulated" : "Real sensor"}
@@ -283,7 +283,7 @@ function AdminRow({
                     onClick={() => onOverride(room.roomId, value)}
                     className={cn(
                       "rounded-md px-2 py-1 text-[11px] font-medium",
-                      active ? "bg-ink text-white" : "bg-subtle text-ink-secondary hover:bg-line",
+                      active ? "bg-accent text-white" : "bg-subtle text-ink-secondary hover:bg-line",
                     )}
                   >
                     {label}

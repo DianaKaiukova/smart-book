@@ -5,7 +5,7 @@ import { useTransition } from "react";
 import { useToast } from "@/components/layout/toaster";
 import { scheduleClassAction } from "@/lib/courses/actions";
 
-const INPUT = "w-full rounded-lg border border-line bg-white px-3 py-2 text-sm outline-none focus:border-accent";
+const INPUT = "w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-accent";
 
 const WEEKDAYS = [
   { v: 1, l: "Monday" },
@@ -49,7 +49,7 @@ export function ScheduleClassForm({
   }
 
   return (
-    <form action={submit} className="flex flex-col gap-3 rounded-lg border border-line bg-white p-4">
+    <form action={submit} className="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4">
       <h2 className="text-sm font-semibold text-ink">Add a weekly session</h2>
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="text-xs text-ink-muted">

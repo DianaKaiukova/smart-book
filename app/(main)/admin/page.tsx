@@ -39,7 +39,7 @@ async function AdminContent() {
       <AdminDashboard initial={state} pollIntervalMs={appConfig.pollIntervalMs} />
       <section className="flex flex-col gap-3">
         <h2 className="text-sm font-semibold uppercase tracking-wide text-ink-muted">All bookings (last 24h and upcoming)</h2>
-        <div className="overflow-x-auto rounded-lg border border-line bg-white">
+        <div className="overflow-x-auto rounded-lg border border-line bg-surface">
           <table className="w-full min-w-[640px] text-left text-sm">
             <thead className="bg-canvas text-xs uppercase text-ink-muted">
               <tr>

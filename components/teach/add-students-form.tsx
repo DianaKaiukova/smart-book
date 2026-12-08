@@ -19,7 +19,7 @@ export function AddStudentsForm({ courseId }: { courseId: string }) {
   }
 
   return (
-    <form action={submit} className="flex flex-col gap-3 rounded-lg border border-line bg-white p-4">
+    <form action={submit} className="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4">
       <h2 className="text-sm font-semibold text-ink">Add students</h2>
       <p className="text-xs text-ink-muted">
         Paste student emails (commas, spaces or new lines). Unregistered emails are held until they sign up.
@@ -29,7 +29,7 @@ export function AddStudentsForm({ courseId }: { courseId: string }) {
         required
         rows={3}
         placeholder="alex@uni.edu, sam@uni.edu"
-        className="w-full rounded-lg border border-line bg-white px-3 py-2 text-sm outline-none focus:border-accent"
+        className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-accent"
       />
       <button
         type="submit"

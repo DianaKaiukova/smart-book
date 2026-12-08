@@ -149,10 +149,10 @@ export function CalendarView({ events }: { events: CalendarEvent[] }) {
           const sample = samples[i];
           const dayEvents = sample ? [sample] : byDay[i];
           return (
-            <div key={i} className="flex min-h-28 flex-col gap-1.5 rounded-lg border border-line bg-white p-2 sm:min-h-40">
-              <div className={cn("flex items-baseline gap-1.5 px-1", isToday && "text-accent")}>
+            <div key={i} className="flex min-h-28 flex-col gap-1.5 rounded-lg border border-line bg-surface p-2 sm:min-h-40">
+              <div className={cn("flex items-baseline gap-1.5 px-1", isToday && "text-link")}>
                 <span className="text-xs font-semibold uppercase">{WEEKDAYS[i]}</span>
-                <span className={cn("text-sm font-semibold", isToday ? "text-accent" : "text-ink")}>
+                <span className={cn("text-sm font-semibold", isToday ? "text-link" : "text-ink")}>
                   {d.getDate()}
                 </span>
               </div>

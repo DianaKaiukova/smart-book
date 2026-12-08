@@ -38,7 +38,7 @@ export function LoginForm({ redirectTo }: { redirectTo: string }) {
       <SubmitButton pending={pending} label="Sign in" />
       <p className="text-center text-sm text-ink-muted">
         New here?{" "}
-        <Link href="/signup" className="font-medium text-accent hover:underline">
+        <Link href="/signup" className="font-medium text-link hover:underline">
           Create an account
         </Link>
       </p>
@@ -104,7 +104,7 @@ export function SignupForm() {
       <SubmitButton pending={pending} label="Create account" />
       <p className="text-center text-sm text-ink-muted">
         Already have an account?{" "}
-        <Link href="/login" className="font-medium text-accent hover:underline">
+        <Link href="/login" className="font-medium text-link hover:underline">
           Sign in
         </Link>
       </p>

@@ -4,6 +4,7 @@ import { Suspense, type ReactNode } from "react";
 
 import { AssistantDock } from "@/components/assistant/assistant-dock";
 import { BrandMark } from "@/components/layout/brand-mark";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { LiveIndicator, LiveStatusProvider } from "@/components/layout/live-status";
 import { MobileNav } from "@/components/layout/mobile-nav";
 import { NavLinks } from "@/components/layout/nav-links";
@@ -60,6 +61,7 @@ async function SessionNav(): Promise<ReactNode> {
             </span>
           ) : null}
         </span>
+        <ThemeToggle />
         <form action={logoutAction}>
           <button
             type="submit"

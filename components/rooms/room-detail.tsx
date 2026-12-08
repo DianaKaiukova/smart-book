@@ -17,7 +17,7 @@ import type { RoomView } from "@/lib/rooms/rooms-types";
 import { usePolling } from "@/lib/use-polling";
 
 const DURATION_LABELS = NOW_DURATION_OPTIONS.map((m) => (m < 60 ? `${m}m` : `${m / 60}h`.replace(".5h", "h30")));
-const SLOT_FIELD = "rounded-lg border border-line bg-white px-3 py-2 text-sm outline-none focus:border-accent";
+const SLOT_FIELD = "rounded-lg border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-accent";
 
 function toMinutes(value: string): number {
   const [hour, minute] = value.split(":").map(Number);
@@ -76,7 +76,7 @@ export function RoomDetail({
 
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_380px]">
-      <section className="flex flex-col gap-4 rounded-lg border border-line bg-white p-5">
+      <section className="flex flex-col gap-4 rounded-lg border border-line bg-surface p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <p className="font-mono text-sm text-ink-muted">{room.id} · {room.floor}</p>
@@ -117,7 +117,7 @@ export function RoomDetail({
         </div>
 
         {state === "ghost_booking" ? (
-          <div className="flex gap-3 rounded-xl border border-accent-soft bg-accent-soft p-3 text-sm text-accent-hover">
+          <div className="flex gap-3 rounded-xl border border-accent-soft bg-accent-soft p-3 text-sm text-link">
             <Ghost className="mt-0.5 size-5 shrink-0" aria-hidden />
             <p>
               Booked by {active?.holderFirstName ?? "someone"}, but sensors show nobody has been here
@@ -149,7 +149,7 @@ export function RoomDetail({
                   type="button"
                   disabled={pending}
                   onClick={() => run(() => cancelBookingAction(active.id), "Booking cancelled.")}
-                  className="flex items-center gap-1 rounded-lg border border-line px-3 py-1.5 text-xs font-medium hover:bg-white disabled:opacity-60"
+                  className="flex items-center gap-1 rounded-lg border border-line px-3 py-1.5 text-xs font-medium hover:bg-surface disabled:opacity-60"
                 >
                   <X className="size-3.5" aria-hidden /> Cancel
                 </button>
@@ -181,7 +181,7 @@ export function RoomDetail({
       </section>
 
       <aside className="flex flex-col gap-4">
-        <section className="flex flex-col gap-3 rounded-lg border border-line bg-white p-5">
+        <section className="flex flex-col gap-3 rounded-lg border border-line bg-surface p-5">
           <h2 className="flex items-center gap-2 font-semibold text-ink">
             <Zap className="size-4 text-warning" aria-hidden /> Book now
           </h2>
@@ -215,9 +215,9 @@ export function RoomDetail({
           )}
         </section>
 
-        <section className="flex flex-col gap-3 rounded-lg border border-line bg-white p-5">
+        <section className="flex flex-col gap-3 rounded-lg border border-line bg-surface p-5">
           <h2 className="flex items-center gap-2 font-semibold text-ink">
-            <CalendarPlus className="size-4 text-accent" aria-hidden /> Book a slot
+            <CalendarPlus className="size-4 text-link" aria-hidden /> Book a slot
           </h2>
           <div className="grid grid-cols-2 gap-2 text-sm">
             <label className="flex flex-col gap-1">
@@ -299,7 +299,7 @@ export function RoomDetail({
                 );
               }
             }}
-            className="h-10 rounded-lg border border-accent text-sm font-medium text-accent-hover hover:bg-accent-soft disabled:opacity-50"
+            className="h-10 rounded-lg border border-accent text-sm font-medium text-link hover:bg-accent-soft disabled:opacity-50"
           >
             {repeatWeekly ? "Schedule weekly" : "Book slot"}
           </button>

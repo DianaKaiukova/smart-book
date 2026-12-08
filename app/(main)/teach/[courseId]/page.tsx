@@ -45,7 +45,7 @@ async function CourseContent({ params }: { params: Promise<{ courseId: string }>
             {course.series.map((s) => (
               <li
                 key={s.id}
-                className="flex items-center justify-between gap-3 rounded-lg border border-line bg-white px-4 py-2.5 text-sm"
+                className="flex items-center justify-between gap-3 rounded-lg border border-line bg-surface px-4 py-2.5 text-sm"
               >
                 <span>🕑 {s.label}</span>
                 <CancelSeriesButton seriesId={s.id} />
@@ -64,7 +64,7 @@ async function CourseContent({ params }: { params: Promise<{ courseId: string }>
           <h2 className="text-sm font-semibold uppercase tracking-wide text-ink-muted">
             Roster ({course.roster.length})
           </h2>
-          <div className="overflow-hidden rounded-lg border border-line bg-white">
+          <div className="overflow-hidden rounded-lg border border-line bg-surface">
             {course.roster.length === 0 ? (
               <p className="p-6 text-center text-sm text-ink-muted">No students yet.</p>
             ) : (

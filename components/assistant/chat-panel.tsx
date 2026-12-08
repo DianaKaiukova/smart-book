@@ -180,7 +180,7 @@ export function ChatPanel({ className, onClose }: { className?: string; onClose?
   }
 
   return (
-    <div className={cn("flex min-h-0 flex-col overflow-hidden rounded-lg border border-line bg-white", className)}>
+    <div className={cn("flex min-h-0 flex-col overflow-hidden rounded-lg border border-line bg-surface", className)}>
       <div className="flex items-center gap-2 border-b border-line px-4 py-3">
         <span className="flex size-7 items-center justify-center rounded-lg bg-accent text-white">
           <Bot className="size-4" aria-hidden />
@@ -246,7 +246,7 @@ export function ChatPanel({ className, onClose }: { className?: string; onClose?
                       type="button"
                       disabled={busy}
                       onClick={() => void send(`Book ${roomId} for 60 minutes now`)}
-                      className="rounded-full border border-accent/40 bg-accent-soft px-2.5 py-1 text-xs font-medium text-accent-hover hover:bg-accent hover:text-white disabled:opacity-60"
+                      className="rounded-full border border-accent/40 bg-accent-soft px-2.5 py-1 text-xs font-medium text-link hover:bg-accent hover:text-white disabled:opacity-60"
                     >
                       Book {roomId}
                     </button>
@@ -272,7 +272,7 @@ export function ChatPanel({ className, onClose }: { className?: string; onClose?
                       type="button"
                       disabled={busy}
                       onClick={() => void resolve(index, entry.pending!, false)}
-                      className="rounded-lg border border-line bg-white px-3 py-1.5 text-xs font-medium text-ink-secondary hover:bg-canvas disabled:opacity-60"
+                      className="rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink-secondary hover:bg-canvas disabled:opacity-60"
                     >
                       Cancel
                     </button>

@@ -157,7 +157,7 @@ export function toolDefinitions(role: SessionUser["role"]): ChatCompletionFuncti
     fn("check_in", "Check the user in to one of their active bookings immediately (use my_bookings for the id).", {
       bookingId: { type: "string" },
     }, ["bookingId"]),
-    fn("my_bookings", "The user's current and upcoming bookings (with booking ids).", {}),
+    fn("my_bookings", "The user's current and upcoming bookings. Returns booking ids for YOUR tool calls only — never show them to the user; refer to a booking by its room and time.", {}),
     fn("explain_room", "Explain why a room shows its current status (sensor data vs booking).", { roomId: ROOM_ID }, [
       "roomId",
     ]),

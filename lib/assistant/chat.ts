@@ -78,6 +78,7 @@ function systemPrompt(ctx: ToolContext): string {
     `Pass times as ISO 8601 with the user's UTC offset. Omit start to book "now".`,
     `Keep replies short and friendly, use local times like 14:30, and mention noise level when the user cares about quiet.`,
     `When you offer options, list each room's id (like N.1.45) so the user can tap it or say "the first one". Light Markdown (**bold**, "- " bullet lists) renders in the chat.`,
+    `Never show internal record ids to the user — booking, course, meeting and deadline ids (the long "cmxd…" strings) are for your tool calls only. Refer to a booking by its room and time (e.g. "N.0.15, 23:01–00:31, checked in"), and let the user pick one by room, time or position ("the first one", "the N.0.15 one"); map that to the stored id yourself. Room ids (N.1.45) and room names are the exception — those are meant to be shown.`,
   ]
     .filter(Boolean)
     .join("\n");

@@ -65,7 +65,7 @@ export const TextFieldInput = forwardRef<HTMLInputElement, TextFieldInputProps>(
           aria-invalid={error || undefined}
           aria-describedby={error ? errorId : hint ? hintId : undefined}
           className={cn(
-            "h-10 w-full rounded-lg border bg-white px-3.5 font-sans text-sm text-ink ring-0 transition-[border-color,background-color] duration-200 outline-none placeholder:text-ink-muted focus:ring-0 disabled:cursor-not-allowed disabled:bg-canvas disabled:text-ink-muted",
+            "h-10 w-full rounded-lg border bg-surface px-3.5 font-sans text-sm text-ink ring-0 transition-[border-color,background-color] duration-200 outline-none placeholder:text-ink-muted focus:ring-0 disabled:cursor-not-allowed disabled:bg-canvas disabled:text-ink-muted",
             error
               ? "border-danger focus:border-danger"
               : "border-line focus:border-ink",

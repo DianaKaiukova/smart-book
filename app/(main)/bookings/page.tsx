@@ -14,7 +14,7 @@ export default function BookingsPage() {
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-2xl font-semibold tracking-tight text-ink">My bookings</h1>
-      <Suspense fallback={<div className="h-48 animate-pulse rounded-2xl bg-subtle" />}>
+      <Suspense fallback={<div className="h-48 animate-pulse rounded-lg bg-subtle" />}>
         <BookingLists />
       </Suspense>
     </div>
@@ -31,8 +31,8 @@ async function BookingLists() {
       <section className="flex flex-col gap-3">
         <h2 className="text-sm font-semibold uppercase tracking-wide text-ink-muted">Upcoming</h2>
         {upcoming.length === 0 ? (
-          <p className="rounded-2xl border border-dashed border-line p-6 text-center text-sm text-ink-muted">
-            No upcoming bookings. <Link href="/" className="font-medium text-accent">Find a room</Link> or ask the
+          <p className="rounded-lg border border-dashed border-line p-6 text-center text-sm text-ink-muted">
+            No upcoming bookings. <Link href="/" className="font-medium text-link">Find a room</Link> or ask the
             assistant.
           </p>
         ) : (
@@ -58,11 +58,11 @@ async function BookingLists() {
 }
 
 const STATUS_STYLE: Record<BookingView["status"], string> = {
-  RESERVED: "bg-accent-soft text-accent-hover",
+  RESERVED: "bg-accent-soft text-link",
   CHECKED_IN: "bg-success-soft text-success",
   COMPLETED: "bg-subtle text-ink-secondary",
   CANCELLED: "bg-subtle text-ink-muted line-through",
-  GHOST_RELEASED: "bg-accent-soft text-accent-hover",
+  GHOST_RELEASED: "bg-accent-soft text-link",
 };
 
 const STATUS_LABEL: Record<BookingView["status"], string> = {
@@ -75,7 +75,7 @@ const STATUS_LABEL: Record<BookingView["status"], string> = {
 
 function BookingRow({ booking, now, actions = false }: { booking: BookingView; now?: number; actions?: boolean }) {
   return (
-    <li className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-white p-3 sm:p-4">
+    <li className="flex flex-wrap items-center gap-3 rounded-lg border border-line bg-surface p-3 sm:p-4">
       <div className="min-w-0 flex-1">
         <Link href={`/rooms/${encodeURIComponent(booking.roomId)}`} className="font-medium text-ink hover:underline">
           <span className="font-mono">{booking.roomId}</span> · {booking.roomName}

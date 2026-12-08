@@ -1,42 +1,45 @@
 import type { NoiseLevel, RoomState } from "@/lib/reconciliation/engine";
 
-// Each status has one colour, used for the dot, the soft pill and the card's top stripe.
-// Static class strings so Tailwind can see them.
-export const STATE_META: Record<RoomState, { label: string; short: string; dot: string; pill: string; stripe: string }> = {
+// Five differentiated room states. One colour per state drives the dot, the soft
+// pill and the card's accent. Static class strings so Tailwind can see them.
+export const STATE_META: Record<
+  RoomState,
+  { label: string; short: string; dot: string; pill: string; accent: string }
+> = {
   free: {
-    label: "Free",
-    short: "Free",
-    dot: "bg-status-free",
-    pill: "bg-success-soft text-success",
-    stripe: "border-t-status-free",
-  },
-  ghost_booking: {
-    label: "Ghost booking · booked but empty",
-    short: "Ghost",
-    dot: "bg-warning",
-    pill: "bg-warning-soft text-warning",
-    stripe: "border-t-status-ghost",
+    label: "Available",
+    short: "Available",
+    dot: "bg-state-free",
+    pill: "bg-state-free-soft text-state-free",
+    accent: "bg-state-free",
   },
   booked: {
     label: "Booked · holder not here yet",
     short: "Booked",
-    dot: "bg-status-busy",
-    pill: "bg-subtle text-ink-secondary",
-    stripe: "border-t-status-busy",
+    dot: "bg-state-booked",
+    pill: "bg-state-booked-soft text-state-booked",
+    accent: "bg-state-booked",
   },
   booked_in_use: {
-    label: "Booked · in use",
+    label: "In use",
     short: "In use",
-    dot: "bg-status-inuse",
-    pill: "bg-accent-soft text-slate",
-    stripe: "border-t-status-inuse",
+    dot: "bg-state-inuse",
+    pill: "bg-state-inuse-soft text-state-inuse",
+    accent: "bg-state-inuse",
   },
   occupied: {
     label: "Occupied · not booked",
     short: "Occupied",
-    dot: "bg-status-occ",
-    pill: "bg-accent-soft text-accent",
-    stripe: "border-t-status-occ",
+    dot: "bg-state-occupied",
+    pill: "bg-state-occupied-soft text-state-occupied",
+    accent: "bg-state-occupied",
+  },
+  ghost_booking: {
+    label: "Ghost room · booked but empty",
+    short: "Ghost room",
+    dot: "bg-state-ghost",
+    pill: "bg-state-ghost-soft text-state-ghost",
+    accent: "bg-state-ghost",
   },
 };
 

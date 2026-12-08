@@ -17,7 +17,7 @@ export default function TeachPage() {
           <p className="text-sm text-ink-muted">Schedule classes for the semester and manage who&apos;s enrolled.</p>
         </div>
       </div>
-      <Suspense fallback={<div className="h-40 animate-pulse rounded-2xl bg-subtle" />}>
+      <Suspense fallback={<div className="h-40 animate-pulse rounded-lg bg-subtle" />}>
         <TeachContent />
       </Suspense>
     </div>
@@ -32,7 +32,7 @@ async function TeachContent() {
     <div className="flex flex-col gap-4">
       <NewCourseForm />
       {courses.length === 0 ? (
-        <p className="rounded-2xl border border-dashed border-line p-8 text-center text-sm text-ink-muted">
+        <p className="rounded-lg border border-dashed border-line p-8 text-center text-sm text-ink-muted">
           No courses yet. Create one to schedule its weekly sessions.
         </p>
       ) : (
@@ -41,7 +41,7 @@ async function TeachContent() {
             <li key={c.id}>
               <Link
                 href={`/teach/${c.id}`}
-                className="flex h-full flex-col gap-2 rounded-2xl border border-line bg-white p-4 transition-colors hover:border-accent"
+                className="flex h-full flex-col gap-2 rounded-lg border border-line bg-surface p-4 transition-colors hover:border-accent"
               >
                 <div className="flex items-baseline justify-between gap-2">
                   <span className="font-mono text-sm text-ink-muted">{c.code}</span>

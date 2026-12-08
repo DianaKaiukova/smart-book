@@ -6,11 +6,19 @@ import { z } from "zod";
 import type { PendingAction } from "@/lib/assistant/types";
 import type { SessionUser } from "@/lib/auth/session";
 import { classGaps, freeIntervals } from "@/lib/assistant/class-gaps";
-import { listCalendarEvents } from "@/lib/courses/courses-service";
-import { canBookRoomCategory } from "@/lib/auth/roles";
+import {
+  addStudents,
+  createCourse,
+  createMeeting,
+  listCalendarEvents,
+  listTeacherCourses,
+  scheduleClass,
+} from "@/lib/courses/courses-service";
+import { canBookRoomCategory, isAdmin, isStudent, isTeacher } from "@/lib/auth/roles";
+import { addDeadline, clearStudyPlan, deleteDeadline, generateStudyPlan, listDeadlines } from "@/lib/planner/planner-service";
 import { addDays, wallToUtc } from "@/lib/time/zoned";
 import { blocksAvailability, findConflicts, validateBookNow, validateSlot } from "@/lib/booking/availability";
-import { bookNow, bookSlot, cancelBooking, listMyBookings } from "@/lib/booking/booking-service";
+import { bookNow, bookSlot, cancelBooking, checkIn, listMyBookings, reclaimGhostBooking } from "@/lib/booking/booking-service";
 import { BOOKING_RULES } from "@/lib/booking/rules";
 import { appConfig } from "@/lib/config";
 import { db } from "@/lib/db";
@@ -106,6 +114,10 @@ const START = {
   type: "string",
   description: "ISO 8601 start with the user's UTC offset, e.g. 2026-05-04T14:00:00+02:00. Omit for 'now'.",
 };
+const WEEKDAY = { type: "integer", minimum: 0, maximum: 6, description: "0=Sunday .. 6=Saturday" };
+const MIN_OF_DAY = { type: "integer", minimum: 0, maximum: 1440, description: "minutes from local midnight (14:00 = 840)" };
+const FREQUENCY = { type: "string", enum: ["WEEKLY", "BIWEEKLY"] };
+const YMD = { type: "string", description: "YYYY-MM-DD in the user's timezone" };
 
 export function toolDefinitions(role: SessionUser["role"]): ChatCompletionFunctionTool[] {
   const tools = [
@@ -142,14 +154,80 @@ export function toolDefinitions(role: SessionUser["role"]): ChatCompletionFuncti
     fn("cancel_booking", "Propose cancelling one of the user's bookings. The user must press Confirm.", {
       bookingId: { type: "string" },
     }, ["bookingId"]),
-    fn("my_bookings", "The user's current and upcoming bookings (with booking ids).", {}),
+    fn("check_in", "Check the user in to one of their active bookings immediately (use my_bookings for the id).", {
+      bookingId: { type: "string" },
+    }, ["bookingId"]),
+    fn("my_bookings", "The user's current and upcoming bookings. Returns booking ids for YOUR tool calls only — never show them to the user; refer to a booking by its room and time.", {}),
     fn("explain_room", "Explain why a room shows its current status (sensor data vs booking).", { roomId: ROOM_ID }, [
       "roomId",
     ]),
   ];
-  if (role === "ADMIN") {
-    tools.push(fn("report_ghost_bookings", "Admin: all current ghost bookings with holder names.", {}));
+
+  if (isStudent(role)) {
+    tools.push(
+      fn(
+        "create_meeting",
+        "Propose a recurring study meeting (weekly or biweekly) in a study/meeting room. The user must press Confirm.",
+        {
+          title: { type: "string", description: "Optional name, e.g. 'Study group'" },
+          roomId: ROOM_ID,
+          weekday: WEEKDAY,
+          startMin: MIN_OF_DAY,
+          endMin: MIN_OF_DAY,
+          frequency: FREQUENCY,
+          startDate: { ...YMD, description: "First date (YYYY-MM-DD)" },
+          endDate: { ...YMD, description: "Last date (YYYY-MM-DD)" },
+        },
+        ["roomId", "weekday", "startMin", "endMin", "frequency", "startDate", "endDate"],
+      ),
+      fn("add_deadline", "Add a study deadline (happens immediately). The study planner books focus blocks before it.", {
+        title: { type: "string" },
+        subject: { type: "string" },
+        dueDate: { ...YMD, description: "Due date (YYYY-MM-DD)" },
+        hours: { type: "number", description: "Study hours needed" },
+      }, ["title", "dueDate", "hours"]),
+      fn("list_deadlines", "The user's study deadlines (with ids and planned block counts).", {}),
+      fn("delete_deadline", "Remove one of the user's deadlines by id (happens immediately).", {
+        deadlineId: { type: "string" },
+      }, ["deadlineId"]),
+      fn("generate_study_plan", "Propose regenerating the AI study plan (auto-books focus blocks around classes). The user must press Confirm.", {}),
+      fn("clear_study_plan", "Propose clearing all upcoming auto-booked study blocks. The user must press Confirm.", {}),
+    );
   }
+
+  if (isTeacher(role)) {
+    tools.push(
+      fn("my_courses", "The teacher's courses (with ids, codes, term dates and enrolment counts).", {}),
+      fn("create_course", "Propose creating a course for the term. The user must press Confirm.", {
+        code: { type: "string", description: "e.g. ML-101" },
+        title: { type: "string" },
+        termStart: { ...YMD, description: "Term start (YYYY-MM-DD)" },
+        termEnd: { ...YMD, description: "Term end (YYYY-MM-DD)" },
+      }, ["code", "title", "termStart", "termEnd"]),
+      fn("schedule_class", "Propose a weekly/biweekly class for a course (rooms auto-booked for the term). Needs a courseId (use my_courses). The user must press Confirm.", {
+        courseId: { type: "string" },
+        roomId: ROOM_ID,
+        weekday: WEEKDAY,
+        startMin: MIN_OF_DAY,
+        endMin: MIN_OF_DAY,
+        frequency: FREQUENCY,
+      }, ["courseId", "roomId", "weekday", "startMin", "endMin", "frequency"]),
+      fn("add_students", "Propose adding students to a course by email. The user must press Confirm.", {
+        courseId: { type: "string" },
+        emails: { type: "string", description: "Emails separated by spaces, commas or newlines" },
+      }, ["courseId", "emails"]),
+    );
+  }
+
+  if (isAdmin(role)) {
+    tools.push(
+      fn("report_ghost_bookings", "Admin: all current ghost bookings with holder names.", {}),
+      fn("reclaim_ghost", "Propose reclaiming a ghost-booked room (releases the no-show booking). The user must press Confirm.", {
+        roomId: ROOM_ID,
+      }, ["roomId"]),
+    );
+  }
+
   return tools;
 }
 
@@ -417,6 +495,107 @@ async function reportGhosts(_raw: unknown, ctx: ToolContext) {
     }));
 }
 
+// ---- recurring meetings / classes / courses / planner / admin ----
+
+const WEEKDAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const seriesShape = {
+  roomId: z.string().min(1).max(32),
+  weekday: z.number().int().min(0).max(6),
+  startMin: z.number().int().min(0).max(1439),
+  endMin: z.number().int().min(1).max(1440),
+  frequency: z.enum(["WEEKLY", "BIWEEKLY"]),
+};
+
+/** yyyy-mm-dd → Date at UTC noon (stable under timezone conversion). */
+function dateOnly(day: string): Date {
+  const [y, m, d] = day.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
+}
+function minLabel(min: number): string {
+  return `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
+}
+function freqWord(frequency: "WEEKLY" | "BIWEEKLY"): string {
+  return frequency === "WEEKLY" ? "weekly" : "biweekly";
+}
+function awaiting(summary: string): { status: string; summary: string; note: string } {
+  return { status: "awaiting_user_confirmation", summary, note: "Not done yet. Ask the user to press Confirm." };
+}
+
+// Direct writes (low stakes, happen immediately).
+
+async function doCheckIn(raw: unknown, ctx: ToolContext) {
+  const { bookingId } = z.object({ bookingId: z.string().min(1).max(64) }).parse(raw);
+  const result = await checkIn(ctx.user, bookingId);
+  return result.ok ? { status: "checked_in", message: result.message } : { error: result.error };
+}
+async function doAddDeadline(raw: unknown, ctx: ToolContext) {
+  if (!isStudent(ctx.user.role)) return { error: "Only students have a study planner." };
+  const args = z
+    .object({ title: z.string().min(1).max(120), subject: z.string().max(60).optional(), dueDate: z.iso.date(), hours: z.number().min(0.5).max(100) })
+    .parse(raw);
+  const result = await addDeadline(ctx.user, { title: args.title, subject: args.subject, dueDate: dateOnly(args.dueDate), hours: args.hours });
+  return result.ok ? { status: "added", deadlineId: result.data.id, message: result.message } : { error: result.error };
+}
+async function doDeleteDeadline(raw: unknown, ctx: ToolContext) {
+  const { deadlineId } = z.object({ deadlineId: z.string().min(1).max(64) }).parse(raw);
+  const result = await deleteDeadline(ctx.user, deadlineId);
+  return result.ok ? { status: "deleted", message: result.message } : { error: result.error };
+}
+async function listMyDeadlines(_raw: unknown, ctx: ToolContext) {
+  if (!isStudent(ctx.user.role)) return { error: "Only students have a study planner." };
+  return listDeadlines(ctx.user.id);
+}
+async function listMyCourses(_raw: unknown, ctx: ToolContext) {
+  if (!isTeacher(ctx.user.role)) return { error: "Teachers only." };
+  return listTeacherCourses(ctx.user.id);
+}
+
+// Proposed writes (need the user to press Confirm).
+
+async function proposeMeeting(raw: unknown, ctx: ToolContext): Promise<ToolOutcome> {
+  if (!isStudent(ctx.user.role)) return { result: { error: "Only students create study meetings." } };
+  const args = z.object({ title: z.string().max(80).optional(), startDate: z.iso.date(), endDate: z.iso.date(), ...seriesShape }).parse(raw);
+  if (args.endMin <= args.startMin) return { result: { error: "End time must be after start time." } };
+  const summary = `Create a ${freqWord(args.frequency)} meeting in ${args.roomId} on ${WEEKDAY_NAMES[args.weekday]}s, ${minLabel(args.startMin)}–${minLabel(args.endMin)}, ${args.startDate} to ${args.endDate}`;
+  return { result: awaiting(summary), pendingAction: { type: "create_meeting", args, summary } };
+}
+async function proposeScheduleClass(raw: unknown, ctx: ToolContext): Promise<ToolOutcome> {
+  if (!isTeacher(ctx.user.role)) return { result: { error: "Teachers only." } };
+  const args = z.object({ courseId: z.string().min(1).max(64), ...seriesShape }).parse(raw);
+  if (args.endMin <= args.startMin) return { result: { error: "End time must be after start time." } };
+  const summary = `Schedule a ${freqWord(args.frequency)} class in ${args.roomId} on ${WEEKDAY_NAMES[args.weekday]}s, ${minLabel(args.startMin)}–${minLabel(args.endMin)}`;
+  return { result: awaiting(summary), pendingAction: { type: "schedule_class", args, summary } };
+}
+async function proposeCreateCourse(raw: unknown, ctx: ToolContext): Promise<ToolOutcome> {
+  if (!isTeacher(ctx.user.role)) return { result: { error: "Teachers only." } };
+  const args = z.object({ code: z.string().min(1).max(20), title: z.string().min(2).max(120), termStart: z.iso.date(), termEnd: z.iso.date() }).parse(raw);
+  const summary = `Create course ${args.code} "${args.title}" (${args.termStart} to ${args.termEnd})`;
+  return { result: awaiting(summary), pendingAction: { type: "create_course", args, summary } };
+}
+async function proposeAddStudents(raw: unknown, ctx: ToolContext): Promise<ToolOutcome> {
+  if (!isTeacher(ctx.user.role)) return { result: { error: "Teachers only." } };
+  const args = z.object({ courseId: z.string().min(1).max(64), emails: z.string().min(1).max(5000) }).parse(raw);
+  const count = args.emails.split(/[\s,;]+/).filter(Boolean).length;
+  const summary = `Add ${count} student${count === 1 ? "" : "s"} to course ${args.courseId}`;
+  return { result: awaiting(summary), pendingAction: { type: "add_students", args, summary } };
+}
+async function proposeGeneratePlan(_raw: unknown, ctx: ToolContext): Promise<ToolOutcome> {
+  if (!isStudent(ctx.user.role)) return { result: { error: "Only students have a study planner." } };
+  const summary = "Regenerate your study plan (auto-book focus blocks around your classes)";
+  return { result: awaiting(summary), pendingAction: { type: "generate_study_plan", args: {}, summary } };
+}
+async function proposeClearPlan(_raw: unknown, ctx: ToolContext): Promise<ToolOutcome> {
+  if (!isStudent(ctx.user.role)) return { result: { error: "Only students have a study planner." } };
+  const summary = "Clear all your upcoming auto-booked study blocks";
+  return { result: awaiting(summary), pendingAction: { type: "clear_study_plan", args: {}, summary } };
+}
+async function proposeReclaim(raw: unknown, ctx: ToolContext): Promise<ToolOutcome> {
+  if (!isAdmin(ctx.user.role)) return { result: { error: "Admins only." } };
+  const { roomId } = z.object({ roomId: z.string().min(1).max(32) }).parse(raw);
+  const summary = `Reclaim ghost-booked room ${roomId} (release the no-show booking)`;
+  return { result: awaiting(summary), pendingAction: { type: "reclaim_ghost", args: { roomId }, summary } };
+}
+
 const HANDLERS: Record<string, (raw: unknown, ctx: ToolContext) => Promise<unknown>> = {
   get_floor_status: getFloorStatus,
   find_free_room: findFreeRoom,
@@ -424,6 +603,24 @@ const HANDLERS: Record<string, (raw: unknown, ctx: ToolContext) => Promise<unkno
   my_bookings: myBookings,
   explain_room: explainRoom,
   report_ghost_bookings: reportGhosts,
+  check_in: doCheckIn,
+  add_deadline: doAddDeadline,
+  delete_deadline: doDeleteDeadline,
+  list_deadlines: listMyDeadlines,
+  my_courses: listMyCourses,
+};
+
+const PROPOSERS: Record<string, (raw: unknown, ctx: ToolContext) => Promise<ToolOutcome>> = {
+  book_room: proposeBooking,
+  cancel_booking: proposeCancel,
+  class_gap_room: classGapRoom,
+  create_meeting: proposeMeeting,
+  schedule_class: proposeScheduleClass,
+  create_course: proposeCreateCourse,
+  add_students: proposeAddStudents,
+  generate_study_plan: proposeGeneratePlan,
+  clear_study_plan: proposeClearPlan,
+  reclaim_ghost: proposeReclaim,
 };
 
 export async function runTool(name: string, rawArgs: string, ctx: ToolContext): Promise<ToolOutcome> {
@@ -434,9 +631,8 @@ export async function runTool(name: string, rawArgs: string, ctx: ToolContext): 
     return { result: { error: "Arguments were not valid JSON." } };
   }
   try {
-    if (name === "class_gap_room") return await classGapRoom(args, ctx);
-    if (name === "book_room") return await proposeBooking(args, ctx);
-    if (name === "cancel_booking") return await proposeCancel(args, ctx);
+    const proposer = PROPOSERS[name];
+    if (proposer) return await proposer(args, ctx);
     const handler = HANDLERS[name];
     if (!handler) return { result: { error: `Unknown tool ${name}.` } };
     return { result: await handler(args, ctx) };
@@ -446,24 +642,110 @@ export async function runTool(name: string, rawArgs: string, ctx: ToolContext): 
   }
 }
 
-/** Runs a write the user explicitly confirmed. Re-checks everything via BookingService. */
-export async function executeConfirmedAction(action: PendingAction, user: SessionUser, timeZone: string) {
-  if (action.type === "cancel_booking") {
-    return cancelBooking(user, action.args.bookingId);
-  }
-  const { roomId, start, durationMinutes } = action.args;
-  if (action.args.classGapDay) {
-    const events = await calendarForDay(user, action.args.classGapDay, timeZone);
-    const since = start ? new Date(start) : new Date(NaN);
-    const until = +since + durationMinutes * 60_000;
-    if (!classGaps(events, since).some(g => +g.start <= +since && until <= +g.end)) {
-      return { ok: false as const, error: "Your class gap changed. Ask me to find another slot." };
+/** True for tools that produce a pending action (a write the user must confirm). */
+export function isProposeTool(name: string): boolean {
+  return name in PROPOSERS;
+}
+
+type ExecResult = { ok: true; message?: string } | { ok: false; error: string };
+
+function seriesMessage(
+  result: { ok: true; data: { created: number; conflicts: string[] } } | { ok: false; error: string },
+  label: string,
+): ExecResult {
+  if (!result.ok) return result;
+  const { created, conflicts } = result.data;
+  const base = `${label} scheduled — ${created} session${created === 1 ? "" : "s"} booked`;
+  return { ok: true, message: conflicts.length ? `${base} (${conflicts.length} slot(s) skipped — already booked).` : `${base}.` };
+}
+
+/** Runs a write the user explicitly confirmed. Re-checks everything via the services. */
+export async function executeConfirmedAction(action: PendingAction, user: SessionUser, timeZone: string): Promise<ExecResult> {
+  switch (action.type) {
+    case "cancel_booking":
+      return cancelBooking(user, action.args.bookingId);
+
+    case "create_meeting": {
+      const a = action.args;
+      return seriesMessage(
+        await createMeeting(user, {
+          title: a.title ?? "",
+          roomId: a.roomId,
+          weekday: a.weekday,
+          startMin: a.startMin,
+          endMin: a.endMin,
+          frequency: a.frequency,
+          startDate: dateOnly(a.startDate),
+          endDate: dateOnly(a.endDate),
+        }),
+        "Meeting",
+      );
+    }
+
+    case "schedule_class": {
+      const a = action.args;
+      return seriesMessage(
+        await scheduleClass(user, a.courseId, {
+          roomId: a.roomId,
+          weekday: a.weekday,
+          startMin: a.startMin,
+          endMin: a.endMin,
+          frequency: a.frequency,
+        }),
+        "Class",
+      );
+    }
+
+    case "create_course": {
+      const a = action.args;
+      const result = await createCourse(user, { code: a.code, title: a.title, termStart: dateOnly(a.termStart), termEnd: dateOnly(a.termEnd) });
+      return result.ok ? { ok: true, message: `Created course ${a.code} — "${a.title}".` } : result;
+    }
+
+    case "add_students": {
+      const emails = action.args.emails.split(/[\s,;]+/).filter(Boolean);
+      const result = await addStudents(user, action.args.courseId, emails);
+      if (!result.ok) return result;
+      return { ok: true, message: `Added to the roster: ${result.data.added} active, ${result.data.pending} pending invite(s).` };
+    }
+
+    case "generate_study_plan": {
+      const result = await generateStudyPlan(user);
+      return result.ok ? { ok: true, message: result.message } : result;
+    }
+
+    case "clear_study_plan": {
+      const result = await clearStudyPlan(user);
+      return result.ok ? { ok: true, message: result.message } : result;
+    }
+
+    case "reclaim_ghost": {
+      const result = await reclaimGhostBooking(user, action.args.roomId);
+      return result.ok ? { ok: true, message: `Reclaimed ${action.args.roomId} — released ${result.data.holderName}'s no-show booking.` } : result;
+    }
+
+    case "book_room": {
+      const { roomId, start, durationMinutes } = action.args;
+      if (action.args.classGapDay) {
+        const events = await calendarForDay(user, action.args.classGapDay, timeZone);
+        const since = start ? new Date(start) : new Date(NaN);
+        const until = +since + durationMinutes * 60_000;
+        if (!classGaps(events, since).some((g) => +g.start <= +since && until <= +g.end)) {
+          return { ok: false, error: "Your class gap changed. Ask me to find another slot." };
+        }
+      }
+      const result = start
+        ? await bookSlot(user, roomId, { start: new Date(start), end: new Date(new Date(start).getTime() + durationMinutes * 60_000) })
+        : await bookNow(user, roomId, durationMinutes);
+      if (!result.ok) return result;
+      const message = `Booked ${roomId}, ${localLabel(new Date(result.data.start), timeZone)}–${hhmm(new Date(result.data.end), timeZone)}${result.data.releasedGhostBookingId ? " (the ghost booking was released)" : ""}.`;
+      return { ok: true, message };
+    }
+
+    default: {
+      const _exhaustive: never = action;
+      void _exhaustive;
+      return { ok: false, error: "Unknown action." };
     }
   }
-  const result = start
-    ? await bookSlot(user, roomId, { start: new Date(start), end: new Date(new Date(start).getTime() + durationMinutes * 60_000) })
-    : await bookNow(user, roomId, durationMinutes);
-  if (!result.ok) return result;
-  const message = `Booked ${roomId}, ${localLabel(new Date(result.data.start), timeZone)}–${hhmm(new Date(result.data.end), timeZone)}${result.data.releasedGhostBookingId ? " (the ghost booking was released)" : ""}.`;
-  return { ...result, message };
 }

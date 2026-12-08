@@ -20,7 +20,7 @@ export default function AdminRoomsPage() {
           The door kiosk for a room lives at <code className="rounded bg-subtle px-1">/door/&lt;room id&gt;</code>.
         </p>
       </div>
-      <Suspense fallback={<div className="h-96 animate-pulse rounded-2xl bg-subtle" />}>
+      <Suspense fallback={<div className="h-96 animate-pulse rounded-lg bg-subtle" />}>
         <RoomsContent />
       </Suspense>
     </div>

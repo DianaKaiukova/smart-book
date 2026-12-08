@@ -11,12 +11,14 @@ import type { RoomState } from "@/lib/reconciliation/engine";
 import type { DoorState } from "@/lib/rooms/door-types";
 import { usePolling } from "@/lib/use-polling";
 
+// Literal colors: the kiosk is fixed public signage and must look identical
+// in light or dark mode (a themed-token flip could invert it to pale-on-white).
 const SCREEN: Record<RoomState, { title: string; bg: string }> = {
-  free: { title: "Available", bg: "from-success to-success" },
-  booked: { title: "Booked", bg: "from-accent to-accent-hover" },
-  booked_in_use: { title: "In use", bg: "from-ink-secondary to-ink" },
-  occupied: { title: "In use · not booked", bg: "from-warning to-warning" },
-  ghost_booking: { title: "Booked, but empty", bg: "from-accent to-accent-hover" },
+  free: { title: "Available", bg: "from-[#3f7a56] to-[#356b4a]" },
+  booked: { title: "Booked", bg: "from-[#1b263b] to-[#0d1b2a]" },
+  booked_in_use: { title: "In use", bg: "from-[#44546a] to-[#1b263b]" },
+  occupied: { title: "In use · not booked", bg: "from-[#a35a3f] to-[#8a4a33]" },
+  ghost_booking: { title: "Booked, but empty", bg: "from-[#1b263b] to-[#0d1b2a]" },
 };
 
 export function DoorKiosk({ initial, pollIntervalMs }: { initial: DoorState; pollIntervalMs: number }) {

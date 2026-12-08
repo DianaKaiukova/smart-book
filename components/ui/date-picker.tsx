@@ -115,7 +115,7 @@ export function DatePicker({
                     day === value
                       ? "bg-accent font-semibold text-white"
                       : "text-ink enabled:hover:bg-subtle",
-                    day === today && day !== value && "font-semibold text-accent ring-1 ring-line ring-inset",
+                    day === today && day !== value && "font-semibold text-link ring-1 ring-line ring-inset",
                   )}
                 >
                   {Number(day.slice(8))}
@@ -133,7 +133,7 @@ export function DatePicker({
                 onChange(today);
                 setOpen(false);
               }}
-              className="rounded-md px-2 py-1 text-sm font-medium text-accent hover:bg-subtle"
+              className="rounded-md px-2 py-1 text-sm font-medium text-link hover:bg-subtle"
             >
               Today
             </button>

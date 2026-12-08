@@ -25,7 +25,7 @@ export default function PlannerPage() {
           Add your deadlines — SmartBook finds the gaps around your classes and books spaced focus blocks.
         </p>
       </div>
-      <Suspense fallback={<div className="h-48 animate-pulse rounded-2xl bg-subtle" />}>
+      <Suspense fallback={<div className="h-48 animate-pulse rounded-lg bg-subtle" />}>
         <PlannerContent />
       </Suspense>
     </div>
@@ -50,7 +50,7 @@ async function PlannerContent() {
           {deadlines.map((d) => (
             <li
               key={d.id}
-              className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-white px-4 py-3"
+              className="flex items-center justify-between gap-3 rounded-lg border border-line bg-surface px-4 py-3"
             >
               <div className="flex flex-col gap-0.5">
                 <span className="text-[15px] font-semibold text-ink">
@@ -63,7 +63,7 @@ async function PlannerContent() {
                     due {dueFmt.format(new Date(d.dueDate))}
                   </span>
                   <span>{d.hours}h needed</span>
-                  <span className={d.plannedBlocks > 0 ? "text-accent" : "text-ink-muted"}>
+                  <span className={d.plannedBlocks > 0 ? "text-link" : "text-ink-muted"}>
                     {d.plannedBlocks} block{d.plannedBlocks === 1 ? "" : "s"} planned
                   </span>
                 </span>
@@ -73,14 +73,14 @@ async function PlannerContent() {
           ))}
         </ul>
       ) : (
-        <p className="rounded-2xl border border-dashed border-line p-8 text-center text-sm text-ink-muted">
+        <p className="rounded-lg border border-dashed border-line p-8 text-center text-sm text-ink-muted">
           No deadlines yet. Add one, then generate a plan.
         </p>
       )}
 
       <p className="text-sm text-ink-muted">
         Planned focus blocks appear on your{" "}
-        <Link href="/calendar" className="font-medium text-accent hover:underline">
+        <Link href="/calendar" className="font-medium text-link hover:underline">
           calendar
         </Link>{" "}
         in amber. Re-generating always re-optimises around your latest schedule.

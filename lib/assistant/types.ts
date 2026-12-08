@@ -2,6 +2,16 @@ import { z } from "zod";
 
 // Client-safe assistant contracts.
 
+const seriesArgs = {
+  roomId: z.string().min(1).max(32),
+  weekday: z.number().int().min(0).max(6),
+  startMin: z.number().int().min(0).max(1439),
+  endMin: z.number().int().min(1).max(1440),
+  frequency: z.enum(["WEEKLY", "BIWEEKLY"]),
+};
+
+const summary = z.string().max(300);
+
 export const pendingActionSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("book_room"),
@@ -12,12 +22,49 @@ export const pendingActionSchema = z.discriminatedUnion("type", [
       start: z.iso.datetime({ offset: true }).optional(),
       durationMinutes: z.number().int().min(15).max(240),
     }),
-    summary: z.string().max(300),
+    summary,
   }),
   z.object({
     type: z.literal("cancel_booking"),
     args: z.object({ bookingId: z.string().min(1).max(64) }),
-    summary: z.string().max(300),
+    summary,
+  }),
+  z.object({
+    type: z.literal("create_meeting"),
+    args: z.object({
+      title: z.string().max(80).optional(),
+      startDate: z.iso.date(),
+      endDate: z.iso.date(),
+      ...seriesArgs,
+    }),
+    summary,
+  }),
+  z.object({
+    type: z.literal("schedule_class"),
+    args: z.object({ courseId: z.string().min(1).max(64), ...seriesArgs }),
+    summary,
+  }),
+  z.object({
+    type: z.literal("create_course"),
+    args: z.object({
+      code: z.string().min(1).max(20),
+      title: z.string().min(2).max(120),
+      termStart: z.iso.date(),
+      termEnd: z.iso.date(),
+    }),
+    summary,
+  }),
+  z.object({
+    type: z.literal("add_students"),
+    args: z.object({ courseId: z.string().min(1).max(64), emails: z.string().min(1).max(5000) }),
+    summary,
+  }),
+  z.object({ type: z.literal("generate_study_plan"), args: z.object({}), summary }),
+  z.object({ type: z.literal("clear_study_plan"), args: z.object({}), summary }),
+  z.object({
+    type: z.literal("reclaim_ghost"),
+    args: z.object({ roomId: z.string().min(1).max(32) }),
+    summary,
   }),
 ]);
 

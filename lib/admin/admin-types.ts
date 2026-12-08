@@ -16,6 +16,10 @@ export type AdminState = {
   now: string;
   occupancySource: "sim" | "board";
   ghostAfterMinutes: number;
+  /** Server-side sensor simulation toggle (the deployed demo switch). */
+  simulationEnabled: boolean;
+  /** Rooms where the simulation is turned off individually (using a real sensor). */
+  simExcludedRooms: string[];
   rooms: AdminRoomStatus[];
   sim: SimSnapshot | null;
   stats: AdminStats;

@@ -51,7 +51,7 @@ function ToastItem({ toast, onDone }: { toast: Toast; onDone: (id: number) => vo
     return (
       <div
         role="alert"
-        className="pointer-events-auto max-w-80 rounded-xl border border-danger-soft bg-danger-soft px-3 py-2.5 text-[13px] text-danger shadow-lg"
+        className="pointer-events-auto max-w-80 rounded-lg border border-danger-soft bg-danger-soft px-3 py-2.5 text-[13px] text-danger shadow-(--shadow-md)"
       >
         {toast.message}
       </div>

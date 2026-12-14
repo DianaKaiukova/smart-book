@@ -1,11 +1,13 @@
 "use client";
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useMemo, useState, useTransition } from "react";
 
 import { exportCalendar } from "@/lib/calendar/ical";
+import { addCalendarDays, formatWeekRangeLabel, parseYmdLocal, startOfWeek, weekDays } from "@/lib/calendar/week";
 import { cn } from "@/lib/cn";
-import { formatTime } from "@/lib/format";
+import { formatTime, toDateInputValue } from "@/lib/format";
 
 export type CalendarEvent = {
   id: string;
@@ -20,14 +22,6 @@ export type CalendarEvent = {
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
-function startOfWeek(d: Date): Date {
-  const x = new Date(d);
-  const day = (x.getDay() + 6) % 7; // 0 = Monday
-  x.setHours(0, 0, 0, 0);
-  x.setDate(x.getDate() - day);
-  return x;
-}
-
 function sameDay(a: Date, b: Date): boolean {
   return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 }
@@ -38,6 +32,9 @@ const SOURCE_STYLE: Record<CalendarEvent["source"], string> = {
   study: "border-amber-400/50 bg-amber-100/70 text-ink",
   booking: "border-line bg-canvas text-ink",
 };
+
+const TOOLBAR_BUTTON =
+  "rounded-lg border border-line hover:bg-canvas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
 const SAMPLE_EVENTS = [
   { source: "class", title: "Intro to Robotics", roomId: "N.0.07", startMin: 540, endMin: 600 },
@@ -63,19 +60,28 @@ function sampleEvent(day: Date, sample: (typeof SAMPLE_EVENTS)[number]): Calenda
   };
 }
 
-export function CalendarView({ events }: { events: CalendarEvent[] }) {
+export function CalendarView({
+  events,
+  anchorWeek,
+  todayWeek,
+  loadedStart,
+  loadedEnd,
+}: {
+  events: CalendarEvent[];
+  anchorWeek: string;
+  todayWeek: string;
+  loadedStart: string;
+  loadedEnd: string;
+}) {
+  const router = useRouter();
+  const [isPending, startTransition] = useTransition();
   const [offset, setOffset] = useState(0);
 
-  const weekStart = useMemo(() => {
-    const s = startOfWeek(new Date());
-    s.setDate(s.getDate() + offset * 7);
-    return s;
-  }, [offset]);
+  const anchorDate = useMemo(() => parseYmdLocal(anchorWeek) ?? startOfWeek(new Date()), [anchorWeek]);
 
-  const days = useMemo(
-    () => Array.from({ length: 7 }, (_, i) => new Date(weekStart.getTime() + i * 86400000)),
-    [weekStart],
-  );
+  const weekStart = useMemo(() => addCalendarDays(anchorDate, offset * 7), [anchorDate, offset]);
+
+  const days = useMemo(() => weekDays(weekStart), [weekStart]);
 
   const byDay = useMemo(
     () =>
@@ -87,22 +93,52 @@ export function CalendarView({ events }: { events: CalendarEvent[] }) {
     [days, events],
   );
 
-  const showSamples = offset === 0 && byDay.every(day => day.length === 0);
+  const isViewingCurrentWeek = toDateInputValue(weekStart) === todayWeek;
+  const showSamples = isViewingCurrentWeek && byDay.every((day) => day.length === 0);
 
   const samples = showSamples ? SAMPLE_EVENTS.map((sample, index) => sampleEvent(days[index], sample)) : [];
 
-  const monthLabel = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric" }).format(weekStart);
+  const monthLabel = formatWeekRangeLabel(weekStart);
   const today = new Date();
 
+  function navigateWeek(targetOffset: number) {
+    const targetDate = addCalendarDays(anchorDate, targetOffset * 7);
+    const targetYmd = toDateInputValue(targetDate);
+    if (targetYmd < loadedStart || targetYmd > loadedEnd) {
+      startTransition(() => {
+        router.replace(`/calendar?week=${targetYmd}`, { scroll: false });
+      });
+      return;
+    }
+    setOffset(targetOffset);
+  }
+
+  function goToToday() {
+    if (anchorWeek === todayWeek) {
+      setOffset(0);
+      return;
+    }
+    const todayDate = parseYmdLocal(todayWeek);
+    if (todayDate && todayWeek >= loadedStart && todayWeek <= loadedEnd) {
+      const weekDiff = Math.round((todayDate.getTime() - anchorDate.getTime()) / (7 * 86400000));
+      setOffset(weekDiff);
+      return;
+    }
+    startTransition(() => {
+      router.replace("/calendar", { scroll: false });
+    });
+  }
+
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-3" aria-busy={isPending}>
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-base font-semibold text-ink">{monthLabel}</h2>
         <div className="flex flex-wrap items-center justify-end gap-1">
           <button
             type="button"
+            disabled={events.length === 0}
             onClick={() => {
-              const file = new Blob([exportCalendar([...events, ...samples])], { type: "text/calendar;charset=utf-8" });
+              const file = new Blob([exportCalendar(events)], { type: "text/calendar;charset=utf-8" });
               const url = URL.createObjectURL(file);
               const link = document.createElement("a");
               link.href = url;
@@ -110,29 +146,31 @@ export function CalendarView({ events }: { events: CalendarEvent[] }) {
               link.click();
               window.setTimeout(() => URL.revokeObjectURL(url), 1000);
             }}
-            className="rounded-lg border border-line px-3 py-1.5 text-xs font-medium hover:bg-canvas"
-            title="Export the last 2 weeks and next 10 weeks"
+            className={cn(TOOLBAR_BUTTON, "px-3 py-1.5 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-50")}
+            title={events.length === 0 ? "No events to export" : "Export loaded events (.ics)"}
           >
             Export .ics
           </button>
           <button
             type="button"
-            onClick={() => setOffset((o) => o - 1)}
-            className="flex size-8 items-center justify-center rounded-lg border border-line hover:bg-canvas"
+            aria-label="Previous week"
+            onClick={() => navigateWeek(offset - 1)}
+            className={cn(TOOLBAR_BUTTON, "flex size-8 items-center justify-center")}
           >
             <ChevronLeft className="size-4" aria-hidden />
           </button>
           <button
             type="button"
-            onClick={() => setOffset(0)}
-            className="rounded-lg border border-line px-3 py-1.5 text-xs font-medium hover:bg-canvas"
+            onClick={goToToday}
+            className={cn(TOOLBAR_BUTTON, "px-3 py-1.5 text-xs font-medium")}
           >
             Today
           </button>
           <button
             type="button"
-            onClick={() => setOffset((o) => o + 1)}
-            className="flex size-8 items-center justify-center rounded-lg border border-line hover:bg-canvas"
+            aria-label="Next week"
+            onClick={() => navigateWeek(offset + 1)}
+            className={cn(TOOLBAR_BUTTON, "flex size-8 items-center justify-center")}
           >
             <ChevronRight className="size-4" aria-hidden />
           </button>
@@ -140,7 +178,7 @@ export function CalendarView({ events }: { events: CalendarEvent[] }) {
       </div>
 
       {showSamples && (
-        <p className="text-xs text-ink-muted">Sample events for this empty week. These examples are included in the export and do not reserve rooms.</p>
+        <p className="text-xs text-ink-muted">Sample events for this empty week. These examples are not included in the export and do not reserve rooms.</p>
       )}
 
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">

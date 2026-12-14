@@ -1,7 +1,7 @@
 import "server-only";
 
 import { fail, ok, type ActionResult } from "@/lib/action-result";
-import { findConflicts } from "@/lib/booking/availability";
+import { findConflicts, validateSlot } from "@/lib/booking/availability";
 import type { SessionUser } from "@/lib/auth/session";
 import { canBookRoomCategory, isStudent, type RoomCategory } from "@/lib/auth/roles";
 import { db } from "@/lib/db";
@@ -43,7 +43,32 @@ async function materializeSeries(
   courseId: string | null,
   input: SeriesInput,
 ): Promise<ActionResult<{ seriesId: string; created: number; conflicts: string[] }>> {
+  const occ = seriesOccurrences(input);
+  if (occ.length === 0) return fail("Pick a valid date and time.");
+
   return db.$transaction(async (tx) => {
+    const available: typeof occ = [];
+    const conflicts: string[] = [];
+    for (const o of occ) {
+      const candidates = await tx.booking.findMany({
+        where: { roomId: input.roomId, start: { lt: o.end }, end: { gt: o.start } },
+        select: { id: true, start: true, end: true, status: true },
+      });
+      if (findConflicts(candidates, o).length > 0) {
+        conflicts.push(o.start.toISOString());
+        continue;
+      }
+      available.push(o);
+    }
+
+    if (available.length === 0) {
+      return fail(
+        occ.length <= 1
+          ? "That room is already booked for that time. Try another room or time."
+          : "No sessions could be booked — the room is taken for every week. Try another room or time.",
+      );
+    }
+
     const series = await tx.bookingSeries.create({
       data: {
         kind,
@@ -60,18 +85,7 @@ async function materializeSeries(
       },
     });
 
-    const occ = seriesOccurrences(input);
-    let created = 0;
-    const conflicts: string[] = [];
-    for (const o of occ) {
-      const candidates = await tx.booking.findMany({
-        where: { roomId: input.roomId, start: { lt: o.end }, end: { gt: o.start } },
-        select: { id: true, start: true, end: true, status: true },
-      });
-      if (findConflicts(candidates, o).length > 0) {
-        conflicts.push(o.start.toISOString());
-        continue;
-      }
+    for (const o of available) {
       await tx.booking.create({
         data: {
           roomId: input.roomId,
@@ -83,14 +97,15 @@ async function materializeSeries(
           kind,
         },
       });
-      created += 1;
     }
-    return ok(
-      { seriesId: series.id, created, conflicts },
-      created > 0
-        ? `Scheduled ${created} session${created === 1 ? "" : "s"}${conflicts.length ? `; ${conflicts.length} week(s) skipped (room already booked).` : "."}`
-        : "No sessions could be booked — the room is taken for every week. Try another room or time.",
-    );
+
+    const created = available.length;
+    const message =
+      kind === "MEETING" && occ.length === 1 && created === 1
+        ? "Meeting booked."
+        : `Scheduled ${created} session${created === 1 ? "" : "s"}${conflicts.length ? `; ${conflicts.length} week(s) skipped (room already booked).` : "."}`;
+
+    return ok({ seriesId: series.id, created, conflicts }, message);
   });
 }
 
@@ -187,6 +202,12 @@ export async function createMeeting(
 ): Promise<ActionResult<{ seriesId: string; created: number; conflicts: string[] }>> {
   const error = validateSeriesInput(input);
   if (error) return fail(error);
+  const occ = seriesOccurrences(input);
+  if (occ.length === 0) return fail("Pick a valid date and time.");
+  if (occ.length === 1) {
+    const slotRule = validateSlot(occ[0], new Date());
+    if (!slotRule.ok) return slotRule;
+  }
   const room = await db.room.findUnique({ where: { id: input.roomId }, select: { id: true, category: true } });
   if (!room) return fail("Room not found.");
   if (!canBookRoomCategory(actor.role, room.category as RoomCategory | null)) {

@@ -4,6 +4,7 @@
 #include "esp_camera.h"
 #include "esp_heap_caps.h"
 #include "coco_detect.hpp"
+#include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
@@ -47,14 +48,22 @@ static bool read_level(double &dbfs) {
 }
 
 extern "C" void app_main() {
+    puts("SmartBook Velxio YOLO11n boot");
     start_sensors();
     static COCODetect detector(COCODetect::YOLO11N_320_S8_V1);
+    // Force lazy model load before overriding Yolo11n's hardcoded 0.25 threshold.
+    detector.get_raw_model();
+    detector.set_score_thr(0.35f);
     static const struct { int id; const char *name; } items[] = {
         {24,"backpack"}, {25,"umbrella"}, {26,"handbag"}, {28,"suitcase"}, {39,"bottle"}, {63,"laptop"}
     };
     auto rgb = static_cast<uint8_t *>(heap_caps_malloc(320 * 240 * 3, MALLOC_CAP_SPIRAM));
     if (!rgb) { puts("Insufficient PSRAM for camera input"); return; }
     for (;;) {
+        // Flush any stale buffered frame so we inspect the latest camera scene.
+        if (auto stale = esp_camera_fb_get()) {
+            esp_camera_fb_return(stale);
+        }
         auto frame = esp_camera_fb_get();
         if (!frame) { vTaskDelay(pdMS_TO_TICKS(250)); continue; }
         bool valid = frame->format == PIXFORMAT_RGB565 && frame->width == 320 &&
@@ -73,8 +82,13 @@ extern "C" void app_main() {
         image.data = rgb; image.width = 320; image.height = 240; image.pix_type = dl::image::DL_IMAGE_PIX_TYPE_RGB888;
         unsigned people = 0;
         bool seen[6]{};
-        for (const auto &d : detector.run(image)) {
-            if (d.score < 0.5f) continue;
+        int64_t t0 = esp_timer_get_time();
+        const auto &dets = detector.run(image);
+        int64_t infer_ms = (esp_timer_get_time() - t0) / 1000;
+        printf("Inference: %lld ms (%zu detections)\n", (long long)infer_ms, dets.size());
+        for (const auto &d : dets) {
+            printf("  det cat=%d score=%.3f box=[%d,%d,%d,%d]\n",
+                   d.category, d.score, d.box[0], d.box[1], d.box[2], d.box[3]);
             if (d.category == 0) ++people;
             for (int i = 0; i < 6; ++i) if (d.category == items[i].id) seen[i] = true;
         }
@@ -88,6 +102,7 @@ extern "C" void app_main() {
         printf("]");
         if (has_level) printf(",\"noiseDbfs\":%.1f", level);
         puts("}");
+        fflush(stdout);
         vTaskDelay(pdMS_TO_TICKS(250));
     }
 }

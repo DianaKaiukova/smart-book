@@ -1,0 +1,349 @@
+diff -ruN a/CMakeLists.txt b/CMakeLists.txt
+--- a/CMakeLists.txt	2026-12-09 13:45:06.677293928 +0000
++++ b/CMakeLists.txt	2026-12-09 14:17:16.581821611 +0000
+@@ -47,11 +47,13 @@
+     list(APPEND src_dirs        dl/base/isa/xtensa)
+ 
+ elseif(CONFIG_IDF_TARGET_ESP32S3)
+-    list(APPEND src_dirs        dl/tool/isa/xtensa
++    if(NOT CONFIG_ESPDL_DISABLE_PIE)
++        list(APPEND src_dirs    dl/tool/isa/xtensa
+                                 dl/tool/isa/tie728
+                                 dl/base/isa/tie728
+                                 ./vision/image/isa/tie728)
+-    list(APPEND include_dirs    dl/base/isa/tie728)
++        list(APPEND include_dirs dl/base/isa/tie728)
++    endif()
+ 
+ elseif(CONFIG_IDF_TARGET_ESP32P4 OR CONFIG_IDF_TARGET_ESP32S31)
+     list(APPEND src_dirs        dl/tool/isa/esp32p4
+diff -ruN a/Kconfig b/Kconfig
+--- a/Kconfig	2026-12-09 13:45:06.677214095 +0000
++++ b/Kconfig	2026-12-09 13:54:58.610877262 +0000
+@@ -8,4 +8,12 @@
+             declarations in CMakeLists.txt. When disabled, all operators and
+             kernels are included in the build.
+ 
++    config ESPDL_DISABLE_PIE
++        bool "Disable ESP32-S3 PIE/TIE728 SIMD instructions (use C/Xtensa fallbacks)"
++        depends on IDF_TARGET_ESP32S3
++        default n
++        help
++            Build ESP-DL without ESP32-S3 PIE (ee.*) instructions for emulators
++            that do not implement TIE728 vector opcodes.
++
+ endmenu
+diff -ruN a/cmake/strip_finalize.cmake b/cmake/strip_finalize.cmake
+--- a/cmake/strip_finalize.cmake	2026-12-09 13:45:06.678484345 +0000
++++ b/cmake/strip_finalize.cmake	2026-12-09 14:17:16.621716084 +0000
+@@ -49,6 +49,12 @@
+ 
+     idf_build_get_property(python PYTHON)
+     idf_build_get_property(target IDF_TARGET)
++    set(_spec_target "${target}")
++    set(_spec_env)
++    if(CONFIG_ESPDL_DISABLE_PIE AND target STREQUAL "esp32s3")
++        set(_spec_target "esp32s2")
++        set(_spec_env "${CMAKE_COMMAND}" -E env ESPDL_NO_XTENSA=1)
++    endif()
+     idf_build_get_property(espdl_reqs ESPDL_STRIP_ESPDL_REQS)
+     idf_build_get_property(yml_reqs ESPDL_STRIP_YML_REQS)
+ 
+@@ -67,8 +73,8 @@
+             get_filename_component(_stem "${_espdl}" NAME_WE)
+             set(_out_yml "${_reqs_dir}/espdl_${_idx}_${_stem}.req.yml")
+             _esp_dl_run_cmd("spec/resolve.py (${_espdl})"
+-                "${python}" "${_resolve_script}"
+-                --target "${target}"
++                ${_spec_env} "${python}" "${_resolve_script}"
++                --target "${_spec_target}"
+                 --espdl "${_espdl}"
+                 -o "${_out_yml}")
+             list(APPEND _all_ymls "${_out_yml}")
+@@ -80,8 +86,8 @@
+         endforeach()
+ 
+         _esp_dl_run_cmd("spec/generate.py"
+-            "${python}" "${_generate_script}"
+-            --target "${target}"
++            ${_spec_env} "${python}" "${_generate_script}"
++            --target "${_spec_target}"
+             --out-dir "${espdl_bin}"
+             --strip
+             --req ${_all_ymls})
+@@ -89,8 +95,8 @@
+         file(REMOVE "${espdl_bin}/dl_compile_req.yml")
+         file(REMOVE_RECURSE "${_reqs_dir}")
+         _esp_dl_run_cmd("spec/generate.py"
+-            "${python}" "${_generate_script}"
+-            --target "${target}"
++            ${_spec_env} "${python}" "${_generate_script}"
++            --target "${_spec_target}"
+             --out-dir "${espdl_bin}")
+     endif()
+ 
+diff -ruN a/dl/base/dl_base_conv.cpp b/dl/base/dl_base_conv.cpp
+--- a/dl/base/dl_base_conv.cpp	2026-12-09 13:45:06.698455720 +0000
++++ b/dl/base/dl_base_conv.cpp	2026-12-09 14:24:43.682029524 +0000
+@@ -349,8 +349,7 @@
+ #else
+     args.c.input_dilation_y_offset = args.input_width * args.input_channel * args.dilation_h;
+     args.c.input_dilation_x_offset = args.input_channel * args.dilation_w;
+-    const int filter_in_c = (input->shape.size() == 3) ? filter->shape[1] : filter->shape[2];
+-    args.c.filter_y_offset_c = args.filter_width * filter_in_c;
++    args.c.filter_y_offset_c = args.filter_width * args.filter_c;
+     args.c.filter_n_offset_c = args.c.filter_y_offset_c * args.filter_height;
+ #endif
+ 
+diff -ruN a/dl/dl_define_private.hpp b/dl/dl_define_private.hpp
+--- a/dl/dl_define_private.hpp	2026-12-09 13:45:06.680021303 +0000
++++ b/dl/dl_define_private.hpp	2026-12-09 13:54:58.638697620 +0000
+@@ -21,13 +21,13 @@
+ #define DL_FAST_MATH 0 /*!< - 1: use fast math functions, which may have lower accuracy. */
+                        /*!< - 0: use accurate math functions. */
+ 
+-#if CONFIG_IDF_TARGET_ESP32 || CONFIG_IDF_TARGET_ESP32S3
++#if (CONFIG_IDF_TARGET_ESP32 || CONFIG_IDF_TARGET_ESP32S3) && !CONFIG_ESPDL_DISABLE_PIE
+ #define CONFIG_XTENSA_BOOST 1
+ #else
+ #define CONFIG_XTENSA_BOOST 0
+ #endif
+ 
+-#if CONFIG_IDF_TARGET_ESP32S3
++#if CONFIG_IDF_TARGET_ESP32S3 && !CONFIG_ESPDL_DISABLE_PIE
+ #define CONFIG_PIE_V1_BOOST 1
+ #else
+ #define CONFIG_PIE_V1_BOOST 0
+diff -ruN a/dl/module/include/dl_module_conv.hpp b/dl/module/include/dl_module_conv.hpp
+--- a/dl/module/include/dl_module_conv.hpp	2026-12-09 13:45:06.704119428 +0000
++++ b/dl/module/include/dl_module_conv.hpp	2026-12-09 14:24:43.679318467 +0000
+@@ -3,7 +3,9 @@
+ #include "dl_base_conv.hpp"
+ #include "dl_module_base.hpp"
+ #include "esp_log.h"
++#include <cstring>
+ #include <string>
++#include <unordered_set>
+ #include <utility>
+ 
+ namespace dl {
+@@ -18,9 +20,99 @@
+     base::Conv m_conv;
+     bool is_bias_reseted;
+ 
++    static void unpack_s3_filter_for_c(TensorBase *filter, int group)
++    {
++#if CONFIG_IDF_TARGET_ESP32S3 && CONFIG_ESPDL_DISABLE_PIE
++        static std::unordered_set<const TensorBase *> unpacked;
++        if (!filter || filter->dtype != DATA_TYPE_INT8 || filter->shape.size() != 4 || unpacked.count(filter)) {
++            return;
++        }
++        unpacked.insert(filter);
++        const int H = filter->shape[0];
++        const int W = filter->shape[1];
++        const int C = filter->shape[2];
++        const int N = filter->shape[3];
++        const int8_t *src = static_cast<const int8_t *>(filter->data);
++        if (group == 1) {
++            const int n_div = N / 16;
++            const int n_rem = N % 16;
++            if (n_div == 0) {
++                return; // Remainder-only is already [N, H, W, C].
++            }
++            const size_t total = static_cast<size_t>(H) * W * C * N;
++            int8_t *dst = static_cast<int8_t *>(
++                tool::calloc_aligned(total, 1, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
++            if (!dst) {
++                dst = static_cast<int8_t *>(tool::calloc_aligned(total, 1, MALLOC_CAP_DEFAULT));
++            }
++            assert(dst);
++            const int hwc = H * W * C;
++            for (int nb = 0; nb < n_div; ++nb) {
++                const int8_t *blk = src + nb * hwc * 16;
++                for (int k = 0; k < hwc; ++k) {
++                    for (int n16 = 0; n16 < 16; ++n16) {
++                        dst[(nb * 16 + n16) * hwc + k] = blk[k * 16 + n16];
++                    }
++                }
++            }
++            if (n_rem > 0) {
++                memcpy(dst + n_div * 16 * hwc, src + n_div * 16 * hwc, static_cast<size_t>(n_rem) * hwc);
++            }
++            if (filter->auto_free) {
++                heap_caps_free(filter->data);
++            }
++            filter->data = dst;
++            filter->auto_free = true;
++        } else {
++            // Depthwise S3 TIE728 packs [C/16, H, W, 16]; C kernels read [H, W, C].
++            // ESP-DL stores depthwise filter shapes as [H, W, 1, dw_c] (shape[2] == 1, shape[3] == dw_c).
++            const int dw_c = (C == 1) ? N : C;
++            const int c_div = dw_c / 16;
++            const int c_rem = dw_c % 16;
++            if (c_div == 0) {
++                return;
++            }
++            const size_t total = static_cast<size_t>(H) * W * dw_c;
++            int8_t *dst = static_cast<int8_t *>(
++                tool::calloc_aligned(total, 1, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
++            if (!dst) {
++                dst = static_cast<int8_t *>(tool::calloc_aligned(total, 1, MALLOC_CAP_DEFAULT));
++            }
++            assert(dst);
++            const int hw = H * W;
++            for (int cb = 0; cb < c_div; ++cb) {
++                const int8_t *blk = src + cb * hw * 16;
++                for (int k = 0; k < hw; ++k) {
++                    for (int c16 = 0; c16 < 16; ++c16) {
++                        dst[k * dw_c + cb * 16 + c16] = blk[k * 16 + c16];
++                    }
++                }
++            }
++            if (c_rem > 0) {
++                const int8_t *blk = src + c_div * hw * 16;
++                for (int k = 0; k < hw; ++k) {
++                    for (int cr = 0; cr < c_rem; ++cr) {
++                        dst[k * dw_c + c_div * 16 + cr] = blk[k * c_rem + cr];
++                    }
++                }
++            }
++            if (filter->auto_free) {
++                heap_caps_free(filter->data);
++            }
++            filter->data = dst;
++            filter->auto_free = true;
++        }
++#else
++        (void)filter;
++        (void)group;
++#endif
++    }
++
+     void reset_bias(ModelContext *context)
+     {
+         if (is_bias_reseted == false) {
++            TensorBase *filter = context->get_tensor(m_inputs_index[1]);
++            unpack_s3_filter_for_c(filter, m_conv.group());
+             if (m_inputs_index.size() == 3) {
+                 TensorBase *bias = context->get_tensor(m_inputs_index[2]);
+                 if (bias) {
+diff -ruN a/dl/module/include/dl_module_matmul.hpp b/dl/module/include/dl_module_matmul.hpp
+--- a/dl/module/include/dl_module_matmul.hpp	2026-12-09 13:45:06.706542761 +0000
++++ b/dl/module/include/dl_module_matmul.hpp	2026-12-09 14:33:16.801897083 +0000
+@@ -3,6 +3,8 @@
+ #include "dl_base_conv.hpp"
+ #include "dl_base_matmul.hpp"
+ #include "dl_module_base.hpp"
++#include <cstring>
++#include <vector>
+ 
+ namespace dl {
+ namespace module {
+@@ -24,6 +26,39 @@
+         base::matmul<T>(*static_cast<base::MatMulArgs<T> *>(args));
+     }
+ 
++    void call_conv(TensorBase *in0, TensorBase *in1, TensorBase *out, runtime_mode_t mode) const
++    {
++#if CONFIG_IDF_TARGET_ESP32S3 && CONFIG_ESPDL_DISABLE_PIE
++        if (in1 && in1->dtype == DATA_TYPE_INT8 && in1->shape.size() == 4) {
++            const int K = in1->shape[2];
++            const int N = in1->shape[3];
++            const int n_div = N / 16;
++            const int n_rem = N % 16;
++            if (n_div > 0) {
++                std::vector<int8_t> unpacked(static_cast<size_t>(K) * N);
++                const int8_t *src = static_cast<const int8_t *>(in1->get_element_ptr());
++                for (int nb = 0; nb < n_div; ++nb) {
++                    const int8_t *blk = src + nb * K * 16;
++                    for (int k = 0; k < K; ++k) {
++                        for (int n16 = 0; n16 < 16; ++n16) {
++                            unpacked[(nb * 16 + n16) * K + k] = blk[k * 16 + n16];
++                        }
++                    }
++                }
++                if (n_rem > 0) {
++                    std::memcpy(unpacked.data() + n_div * 16 * K,
++                                src + n_div * 16 * K,
++                                static_cast<size_t>(n_rem) * K);
++                }
++                TensorBase unpacked_t(in1->shape, unpacked.data(), in1->exponent, in1->dtype, false, in1->caps);
++                m_conv(in0, &unpacked_t, nullptr, out, mode);
++                return;
++            }
++        }
++#endif
++        m_conv(in0, in1, nullptr, out, mode);
++    }
++
+ public:
+     /**
+      * @brief Construct a new MatMul object.
+@@ -250,7 +285,7 @@
+             input1->set_shape({1, 1, k, n});
+             output->set_shape({1, 1, m, n});
+ 
+-            m_conv(input0, input1, nullptr, output, mode);
++            call_conv(input0, input1, output, mode);
+ 
+         } else {
+             // batched matrix multiply
+@@ -307,7 +342,7 @@
+                                           false /*deep*/,
+                                           output->caps /*caps*/);
+ 
+-                    m_conv(input0, &input1_tmp, nullptr, &output_tmp, mode);
++                    call_conv(input0, &input1_tmp, &output_tmp, mode);
+                 }
+ 
+             } else if (std::max(origin_input0_shape.size(), origin_input1_shape.size()) == 3) {
+@@ -371,7 +406,7 @@
+                                           false /*deep*/,
+                                           output->caps /*caps*/);
+ 
+-                    m_conv(&input0_tmp, &input1_tmp, nullptr, &output_tmp, mode);
++                    call_conv(&input0_tmp, &input1_tmp, &output_tmp, mode);
+                 }
+ 
+             } else if (std::max(origin_input0_shape.size(), origin_input1_shape.size()) == 4) {
+@@ -455,7 +490,7 @@
+                                               false /*deep*/,
+                                               output->caps /*caps*/);
+ 
+-                        m_conv(&input0_tmp, &input1_tmp, nullptr, &output_tmp, mode);
++                        call_conv(&input0_tmp, &input1_tmp, &output_tmp, mode);
+                     }
+                 }
+ 
+diff -ruN a/dl/tensor/src/dl_tensor_base.cpp b/dl/tensor/src/dl_tensor_base.cpp
+--- a/dl/tensor/src/dl_tensor_base.cpp	2026-12-09 13:45:06.716443303 +0000
++++ b/dl/tensor/src/dl_tensor_base.cpp	2026-12-09 13:54:58.647396363 +0000
+@@ -473,7 +473,7 @@
+         assert(this->dtype == DATA_TYPE_INT64);
+     }
+ 
+-#if CONFIG_IDF_TARGET_ESP32S3
++#if CONFIG_PIE_V1_BOOST
+     // Reset bias layout for esp32s3
+     if (op_quant_type == QUANT_TYPE_SYMM_8BIT) {
+         // 0x000AAAAA000BBBBB ==> 0xAAAAABBBBB
+diff -ruN a/spec/rules/conv.py b/spec/rules/conv.py
+--- a/spec/rules/conv.py	2026-12-09 13:45:06.681479095 +0000
++++ b/spec/rules/conv.py	2026-12-09 14:17:16.602850354 +0000
+@@ -4,6 +4,7 @@
+ 
+ from __future__ import annotations
+ 
++import os
+ from typing import Any
+ 
+ from .. import select_target
+@@ -142,7 +143,7 @@
+                                 )
+     else:
+         has_mac16 = cur_target == "esp32"
+-        has_xtensa = cur_target == "esp32s2"
++        has_xtensa = cur_target == "esp32s2" and not os.environ.get("ESPDL_NO_XTENSA")
+         has_riscv = cur_target in ("esp32c2", "esp32c3", "esp32c5", "esp32c6")
+         for group in ("1", "dw"):
+             dtypes = ("s16", "s8", "w8a16") if group == "1" else ("s16", "s8")

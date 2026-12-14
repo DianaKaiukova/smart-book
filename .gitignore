@@ -47,3 +47,9 @@ next-env.d.ts
 
 .idea/
 
+# Velxio ESP-IDF generated artifacts
+/boards/velxio/build/
+/boards/velxio/managed_components/
+/boards/velxio/sdkconfig
+/boards/velxio/dependencies.lock
+
